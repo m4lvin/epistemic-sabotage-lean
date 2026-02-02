@@ -1,0 +1,6 @@
+name = "epistemic-sabotage"
+version = "0.1.0"
+defaultTargets = ["EpistemicSabotage"]
+
+[[lean_lib]]
+name = "EpistemicSabotage"
