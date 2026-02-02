@@ -1,1 +1,70 @@
-def hello := "world"
+/-! # Epistemic Sabotage Modal Logic -/
+
+/-! ## Syntax -/
+
+-- The set of atomic propositions.
+variable {P : Type}
+
+/-- Formulas -/
+inductive Form : Type
+| atom : P → Form
+| neg : Form → Form
+| conj : Form → Form → Form
+| mov : Form → Form
+| del : Form → Form
+| K : Form → Form
+
+/-! ## Graphs, Models and Actions -/
+
+/-- A valuation labels each node with a set of propositions. -/
+def Valuation N := N → P → Bool
+
+/-- A model is a set `N` of nodes and a valuation `V`. -/
+structure Model where
+  N : Type
+  hN : DecidableEq N
+  V : @Valuation N P
+
+/-- A relation is a list of pairs.
+(Mathlib has `Relation = N → N → Prop` but we want decidability and easy deletion. -/
+abbrev Relation N := List (N × N)
+
+/-- A state (for standard SML) for a model is a pair: current relation + current location. -/
+def State (M : @Model P) := @Relation M.N × M.N
+
+/-- An action is either a move or a deletion. -/
+inductive Action {N : Type}
+| move (x y : N) : Action
+| del (x y : N) : Action
+
+/-! ## Histories -/
+
+/-- A history is a list of actions. NOTE: the head is the newest/last action.
+So σ = a₁ a₂ … aₙ in the paper is represented as [aₙ, …, a₂, a₁] here in Lean. -/
+def History {N} := List (@Action N)
+
+/-- Def 2: apply a single `Action` to a `State`. -/
+def State.apply {M : @Model P} : (Es : State M) → @Action M.N → Option (State M)
+  | ⟨E, s⟩, .move x y =>
+      have := M.hN
+      if x = s ∧ (x,y) ∈ E then .some ⟨E, y⟩ else none
+  | ⟨E, s⟩, .del  x y =>
+      have := M.hN
+      if (x,y) ∈ E then .some ⟨E.erase (x,y), s⟩ else none
+
+/-- Execute history on a `State`.
+Partial function because not all `History` values are executable. -/
+def State.after {M : @Model P} : State M → @History M.N → Option (State M)
+  | S, [] => .some S
+  | S, (a :: rest) => after S rest >>= fun T => T.apply a
+
+def History.isExectuable {M : @Model P} (S : State M) (σ : @History M.N) : Prop :=
+  (S.after σ).isSome
+
+theorem History.isExectuable.pre {M} {S: @State P M} {a : @Action M.N} {σ : @History M.N} :
+    History.isExectuable S (a :: σ) → σ.isExectuable S := by
+  intro hyp
+  cases h : S.after σ <;> simp_all [Option.bind, isExectuable, State.after]
+
+/-- The type of all valid (i.e. exectuable from S) histories. -/
+def State.ValidHist {M} (S : @State P M) : Type := { σ : @History M.N // σ.isExectuable S }
