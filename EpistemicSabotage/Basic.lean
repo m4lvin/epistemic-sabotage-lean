@@ -23,6 +23,7 @@ notation "◇" φ:(arg-1) => Form.mov φ
 notation "□" φ:(arg-1) => Form.movBox φ
 notation "✦" φ:(arg-1) => Form.del φ
 notation "▪" φ:(arg-1) => Form.delBox φ
+notation "𝕂" φ:(arg-1) => Form.K φ
 
 /-! ## Graphs, Models and Actions -/
 
@@ -32,7 +33,7 @@ def Valuation N := N → P → Bool
 /-- A model is a finite set `N` of enumerable nodes and a valuation `V`. -/
 structure Model where
   N : Type
-  hN : DecidableEq N
+  N_decEq : DecidableEq N
   all : List N
   all_spec : ∀ n, n ∈ all
   V : @Valuation N P
@@ -58,10 +59,10 @@ def History {N} := List (@Action N)
 /-- Def 2: apply a single `Action` to a `State`. -/
 def State.apply {M : @Model P} : (Es : State M) → @Action M.N → Option (State M)
   | ⟨E, s⟩, .move x y =>
-      have := M.hN
+      have := M.N_decEq
       if x = s ∧ (x,y) ∈ E then .some ⟨E, y⟩ else none
   | ⟨E, s⟩, .del  x y =>
-      have := M.hN
+      have := M.N_decEq
       if (x,y) ∈ E then .some ⟨E.erase (x,y), s⟩ else none
 
 /-- Execute history on a `State`.
