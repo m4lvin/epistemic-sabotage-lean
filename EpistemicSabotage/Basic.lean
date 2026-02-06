@@ -86,3 +86,10 @@ theorem History.pre {M} {S: @State P M} {a : @Action M.N} {σ : @History M.N}
 
 /-- The type of all valid (i.e. exectuable from S) histories. -/
 def State.ValidHist {M} (S : @State P M) : Type := { σ : @History M.N // σ.isExectuable S }
+
+/-! ## Tooling -/
+
+class Semantics a where
+  satisfies : a → @Form P → Prop
+
+notation H:(arg-2) " ⊧ " φ:(arg-2) => Semantics.satisfies H φ

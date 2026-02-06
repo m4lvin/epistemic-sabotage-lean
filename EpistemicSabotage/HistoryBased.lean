@@ -5,6 +5,8 @@ import EpistemicSabotage.Basic
 -- The set of atomic propositions.
 variable {P : Type}
 
+/-! ## History States -/
+
 /-- A history state is an initial `State` called `S₀` with an exectuable `History` called `σ`. -/
 structure HState M where
   S₀ : @State P M
@@ -26,10 +28,7 @@ def HState.loc {M : @Model P} : @HState P M → M.N := Prod.snd ∘ now
 def HState.see {M : @Model P} : @HState P M → @Relation M.N
   | ⟨S, σ, h⟩ => S.1.filter (fun (x,y) => have := M.N_decEq; loc ⟨S, σ, h⟩ ∈ [x, y])
 
-instance HState.Decidable_see_eq {M : @Model P} {H1 H2 : @HState P M} :
-    Decidable  (H1.see = H2.see) := by
-  have := M.N_decEq
-  apply instDecidableEqList
+/-! ## Epistemic Accessibility Relation -/
 
 open History in
 /-- Def 4 -/
@@ -69,7 +68,7 @@ theorem equiv_refl_ext {M : @Model P} {S₀ : State M} (σ) {h h' : History.isEx
 theorem equiv_symm {M : @Model P} {S₀ : State M} {σ τ : S₀.ValidHist} :
     equiv σ τ → equiv τ σ := by
   rcases σ with ⟨σ, σ_isExec⟩
-  rcases τ with ⟨τ , τ_isExec⟩
+  rcases τ with ⟨τ, τ_isExec⟩
   cases σ <;> cases τ <;> try (simp [equiv]; done)
   case cons.cons m1 σ m2 τ =>
   cases m1 <;> cases m2 <;> try simp [equiv]
@@ -83,7 +82,7 @@ theorem equiv_trans {M : @Model P} {S₀ : State M} {ρ σ τ : S₀.ValidHist} 
     equiv ρ σ → equiv σ τ → equiv ρ τ := by
   rcases ρ with ⟨ρ, ρ_isExec⟩
   rcases σ with ⟨σ, σ_isExec⟩
-  rcases τ with ⟨τ , τ_isExec⟩
+  rcases τ with ⟨τ, τ_isExec⟩
   cases ρ <;> cases σ <;> cases τ <;> try (simp [equiv]; done)
   case cons.cons.cons r ρ s σ t τ =>
   cases r <;> cases s <;> cases t <;> simp [equiv]
@@ -98,6 +97,34 @@ termination_by σ.1.length
 /-- The `equiv` is an equivalence relation. -/
 theorem equiv_Equivalence {M : @Model P} {S₀ : State M} : Equivalence (@equiv P M S₀) := by
   refine ⟨equiv_refl, equiv_symm, equiv_trans⟩
+
+/-! ## Semantics -/
+
+/-- Def 7: History-based semantics -/
+def HState.eval {M : @Model P} (H : @HState P M) (φ : @Form P) : Prop :=
+  match H with
+  | ⟨S₀, σ, h⟩ =>
+    match φ with
+    | .atom p => M.V p H.loc = true
+    | .neg φ => ¬ eval H φ
+    | .conj φ₁ φ₂ => eval H φ₁ ∧ eval H φ₂
+    | .mov φ => ∃ x y h', eval ⟨S₀, .move x y :: σ, h'⟩ φ
+    | .del φ => ∃ x y h', eval ⟨S₀, .del  x y :: σ, h'⟩ φ
+    | .K φ => ∀ vτ, equiv ⟨σ, h⟩ vτ → eval ⟨S₀, vτ.1, vτ.2⟩ φ
+
+def Form.historyValid (φ : @Form P) : Prop := ∀ M, ∀ G : @HState P M, HState.eval G φ
+
+instance {M : @Model P} : @Semantics P (@HState P M) := ⟨HState.eval⟩
+
+instance {M : @Model P} : @Semantics P (@State P M) :=
+  ⟨fun S₀ φ => HState.eval ⟨S₀, [], by simp⟩ φ⟩
+
+/-! ## Decidability / Model Checking -/
+
+instance HState.Decidable_see_eq {M : @Model P} {H1 H2 : @HState P M} :
+    Decidable  (H1.see = H2.see) := by
+  have := M.N_decEq
+  apply instDecidableEqList
 
 open History in
 /-- Computable version of `equiv`: given one history, return list of all equivalent ones. -/
@@ -147,20 +174,6 @@ theorem equiv_all_spec {M : @Model P} {S₀ : State M} {σ τ : S₀.ValidHist} 
 termination_by
   σ.1.length
 
-/-- Def 7: History-based semantics -/
-def HState.eval {M : @Model P} (H : @HState P M) (φ : @Form P) : Prop :=
-  match H with
-  | ⟨S₀, σ, h⟩ =>
-    match φ with
-    | .atom p => M.V p H.loc = true
-    | .neg φ => ¬ eval H φ
-    | .conj φ₁ φ₂ => eval H φ₁ ∧ eval H φ₂
-    | .mov φ => ∃ x y h', eval ⟨S₀, .move x y :: σ, h'⟩ φ
-    | .del φ => ∃ x y h', eval ⟨S₀, .del  x y :: σ, h'⟩ φ
-    | .K φ => ∀ vτ, equiv ⟨σ, h⟩ vτ → eval ⟨S₀, vτ.1, vτ.2⟩ φ
-
-notation H:(arg-2) " ⊧ " φ:(arg-2) => HState.eval H φ
-
 theorem exists_in_all_iff_exists {α} {all : List α} (all_spec : ∀ x, x ∈ all) {P : α → Prop} :
     (∃ x ∈ all, P x) ↔ (∃ x, P x) := by
   grind
@@ -177,7 +190,7 @@ def Decidable.forall_implies_of_list_mem {α} {P Q : α → Prop} (all : List α
   grind
 
 /-- This implements the model checker so we can evaluate examples. -/
-instance eval_dec {N M H} φ : Decidable (@HState.eval N M H φ) := by
+instance HState.eval_dec {N M H} φ : Decidable (@HState.eval N M H φ) := by
   cases φ <;> simp_all [HState.eval]
   · apply Bool.decEq
   case neg φ =>
@@ -213,4 +226,5 @@ instance eval_dec {N M H} φ : Decidable (@HState.eval N M H φ) := by
       (fun _ => equiv_all_spec)
       (fun _ => IH _)
 
-def Form.historyValid (φ : @Form P) : Prop := ∀ M, ∀ G : @HState P M, HState.eval G φ
+instance {S : @State P M} {φ : Form}: Decidable (@Semantics.satisfies P _ _ S φ) :=
+  @HState.eval_dec _ M ⟨S, [], by simp⟩ φ
