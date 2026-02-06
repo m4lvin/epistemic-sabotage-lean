@@ -14,15 +14,27 @@ inductive Form : Type
 | del : Form → Form
 | K : Form → Form
 
+def Form.movBox (φ : @Form P) : @Form P := .neg (.mov (.neg φ))
+def Form.delBox (φ : @Form P) : @Form P := .neg (.del (.neg φ))
+
+notation "~" φ:arg => Form.neg φ
+notation φ1:arg "⋀" φ2:arg => Form.mov φ1 φ2
+notation "◇" φ:(arg-1) => Form.mov φ
+notation "□" φ:(arg-1) => Form.movBox φ
+notation "✦" φ:(arg-1) => Form.del φ
+notation "▪" φ:(arg-1) => Form.delBox φ
+
 /-! ## Graphs, Models and Actions -/
 
 /-- A valuation labels each node with a set of propositions. -/
 def Valuation N := N → P → Bool
 
-/-- A model is a set `N` of nodes and a valuation `V`. -/
+/-- A model is a finite set `N` of enumerable nodes and a valuation `V`. -/
 structure Model where
   N : Type
   hN : DecidableEq N
+  all : List N
+  all_spec : ∀ n, n ∈ all
   V : @Valuation N P
 
 /-- A relation is a list of pairs.
@@ -58,13 +70,18 @@ def State.after {M : @Model P} : State M → @History M.N → Option (State M)
   | S, [] => .some S
   | S, (a :: rest) => after S rest >>= fun T => T.apply a
 
-def History.isExectuable {M : @Model P} (S : State M) (σ : @History M.N) : Prop :=
+def History.isExectuable {M : @Model P} (S : State M) (σ : @History M.N) : Bool :=
   (S.after σ).isSome
 
-theorem History.isExectuable.pre {M} {S: @State P M} {a : @Action M.N} {σ : @History M.N} :
-    History.isExectuable S (a :: σ) → σ.isExectuable S := by
-  intro hyp
-  cases h : S.after σ <;> simp_all [Option.bind, isExectuable, State.after]
+@[simp]
+theorem History.nil_isExectuable {M : @Model P} (S : State M) :
+    History.isExectuable S [] = true := by
+  simp [History.isExectuable, State.after]
+
+theorem History.pre {M} {S: @State P M} {a : @Action M.N} {σ : @History M.N}
+    (h : History.isExectuable S (a :: σ) = true) :
+    σ.isExectuable S = true := by
+  cases h : S.after σ <;> simp_all [Option.bind, History.isExectuable, State.after]
 
 /-- The type of all valid (i.e. exectuable from S) histories. -/
 def State.ValidHist {M} (S : @State P M) : Type := { σ : @History M.N // σ.isExectuable S }

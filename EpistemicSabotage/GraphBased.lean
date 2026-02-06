@@ -18,9 +18,9 @@ def see {M : @Model P} : @State P M → @Relation M.N
 /-- Def 15: Updating a `GState` with a single `Action`. -/
 def GState.apply {M : @Model P} : GState M → @Action M.N → Option (GState M)
   | ⟨S, R, inc⟩, .move x y =>
-      S.apply (.move x y) >>= fun S' =>
+      S.apply (.move x y) >>= fun S' => -- problem here `>>=` does not give us a def/proof ...
         let R' := R.filter (fun E' => have := M.hN; see ⟨S.1, S.2⟩ = see ⟨E', S.2⟩)
-        let inc' : S'.fst ∈ R' := by unfold R'; simp_all; sorry
+        let inc' : S'.fst ∈ R' := by unfold R'; simp_all; sorry -- ... which we want here.
         .some ⟨S', R', inc'⟩
   | ⟨S, R, inc⟩, .del  x y =>
       S.apply (.del x y) >>= fun S' =>
