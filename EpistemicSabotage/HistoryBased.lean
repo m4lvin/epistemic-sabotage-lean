@@ -167,10 +167,33 @@ theorem equiv_all_spec {M : @Model P} {S₀ : State M} {σ τ : S₀.ValidHist} 
   case cons.nil a rest =>
     cases a <;> simp [equiv, equiv_all] <;> grind
   case cons.cons m1 σ m2 τ =>
-    cases m1 <;> cases m2 <;> simp [equiv, equiv_all]
-    all_goals
+    cases m1 <;> cases m2
+    case move.del => simp [equiv, equiv_all]; grind
+    case del.move => simp [equiv, equiv_all]; grind
+    case move.move =>
+      simp [equiv, equiv_all]
       have IH := @equiv_all_spec M S₀ ⟨σ, History.pre σ_isExec⟩ ⟨τ, History.pre τ_isExec⟩
-      sorry
+      rw [IH]
+      clear IH
+      constructor
+      · rintro ⟨τ_in, x_eq, y_eq, see_eq⟩; grind
+      · rintro ⟨σ', σ'_in, σ'_isExec, see_eq, hist_eq⟩
+        cases hist_eq
+        simp_all
+        exact σ'_in
+    case del.del x1 y1 x2 y2 =>
+      simp [equiv, equiv_all]
+      have IH := @equiv_all_spec M S₀ ⟨σ, History.pre σ_isExec⟩ ⟨τ, History.pre τ_isExec⟩
+      rw [IH]
+      clear IH
+      constructor
+      · rintro ⟨τ_in, see_eq⟩
+        exact ⟨ ⟨τ, History.pre τ_isExec⟩
+              , τ_in, x2, M.all_spec _, y2, M.all_spec _, τ_isExec, see_eq, rfl⟩
+      · rintro ⟨σ', σ'_in, x, x_in, y, y_in, xyσ'_isExec, see_eq, hist_eq⟩
+        cases hist_eq
+        simp_all
+        exact σ'_in
 termination_by
   σ.1.length
 

@@ -18,10 +18,10 @@ def myRel : Relation (Fin 3) := [(0,1),(1,2),(2,2)]
 /-- Initial state with `0` as starting location. -/
 def myS₀ : State myModel := ⟨myRel, (0 : Fin 3)⟩
 
-#eval! myS₀ ⊧ ◇ ◇  p₂
+#eval myS₀ ⊧ ◇ ◇  p₂
 
-#eval! myS₀ ⊧ 𝕂 ◇ ◇  p₂
+#eval myS₀ ⊧ 𝕂 ◇ ◇  p₂
 
-#eval! myS₀ ⊧ ✦ ◇ ◇  p₂
+#eval myS₀ ⊧ ✦ ◇ ◇  p₂
 
-#eval! myS₀ ⊧ ✦ 𝕂 ◇ ◇  p₂
+#eval myS₀ ⊧ ✦ 𝕂 ◇ ◇  p₂
