@@ -17,13 +17,18 @@ inductive Form : Type
 def Form.movBox (φ : @Form P) : @Form P := .neg (.mov (.neg φ))
 def Form.delBox (φ : @Form P) : @Form P := .neg (.del (.neg φ))
 
-notation "~" φ:arg => Form.neg φ
-notation φ1:arg "⋀" φ2:arg => Form.mov φ1 φ2
-notation "◇" φ:(arg-1) => Form.mov φ
-notation "□" φ:(arg-1) => Form.movBox φ
-notation "✦" φ:(arg-1) => Form.del φ
-notation "▪" φ:(arg-1) => Form.delBox φ
-notation "𝕂" φ:(arg-1) => Form.K φ
+prefix:80 "~" => Form.neg
+infixr:75 " ⋀ " => Form.conj
+prefix:80 "◇" => Form.mov
+prefix:80 "□" => Form.movBox
+prefix:80 "✦" => Form.del
+prefix:80 "▪" => Form.delBox
+prefix:80 "𝕂" => Form.K
+
+/-- Simple example to check that ◇ binds stronger than ⋀. -/
+example : (◇ (Form.atom 1) ⋀ (Form.atom 2))
+        = Form.conj (Form.mov (Form.atom 1)) (Form.atom 2) := by
+  rfl
 
 /-! ## Graphs, Models and Actions -/
 
@@ -92,4 +97,4 @@ def State.ValidHist {M} (S : @State P M) : Type := { σ : @History M.N // σ.isE
 class Semantics a where
   satisfies : a → @Form P → Prop
 
-notation H:(arg-2) " ⊧ " φ:(arg-2) => Semantics.satisfies H φ
+infix:60 " ⊧ " => Semantics.satisfies
