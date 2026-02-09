@@ -1,4 +1,5 @@
 import EpistemicSabotage.HistoryBased
+import EpistemicSabotage.GraphBased
 
 notation "p₀" => Form.atom 0
 notation "p₁" => Form.atom 1
@@ -18,10 +19,23 @@ def myRel : Relation (Fin 3) := [(0,1),(1,2),(2,2)]
 /-- Initial state with `0` as starting location. -/
 def myS₀ : State myModel := ⟨myRel, (0 : Fin 3)⟩
 
+-- using the history-based semantics:
+
 #eval myS₀ ⊧ ◇ ◇  p₂
 
 #eval myS₀ ⊧ 𝕂 ◇ ◇  p₂
 
 #eval myS₀ ⊧ ✦ ◇ ◇  p₂
 
-#eval myS₀ ⊧ ✦ 𝕂 ◇ ◇  p₂
+#eval myS₀ ⊧ ✦ 𝕂 ◇ ◇ p₂
+
+-- using the graph-based semantics:
+
+#eval State.toGState myS₀ ⊧ ◇ ◇  p₂
+
+#eval State.toGState myS₀ ⊧ 𝕂 ◇ ◇  p₂
+
+#eval State.toGState myS₀ ⊧ ✦ ◇ ◇  p₂
+
+#eval State.toGState myS₀ ⊧ ✦ 𝕂 ◇ ◇ p₂ -- ?!?!?!?!?!?!? PROBLEM
+-- says true but above says false :-/
