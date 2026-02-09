@@ -1,4 +1,5 @@
 import EpistemicSabotage.Basic
+import EpistemicSabotage.Decidable
 
 /-! # History-based Semantics for Epistemic Sabotage Modal Logic -/
 
@@ -114,9 +115,9 @@ def HState.eval {M : @Model P} (H : @HState P M) (φ : @Form P) : Prop :=
 
 def Form.historyValid (φ : @Form P) : Prop := ∀ M, ∀ G : @HState P M, HState.eval G φ
 
-instance {M : @Model P} : @Semantics P (@HState P M) := ⟨HState.eval⟩
+instance instSemanticsHState {M : @Model P} : @Semantics P (@HState P M) := ⟨HState.eval⟩
 
-instance {M : @Model P} : @Semantics P (@State P M) :=
+instance instSemanticsState {M : @Model P} : @Semantics P (@State P M) :=
   ⟨fun S₀ φ => HState.eval ⟨S₀, [], by simp⟩ φ⟩
 
 /-! ## Decidability / Model Checking -/
@@ -197,31 +198,16 @@ theorem equiv_all_spec {M : @Model P} {S₀ : State M} {σ τ : S₀.ValidHist} 
 termination_by
   σ.1.length
 
-theorem exists_in_all_iff_exists {α} {all : List α} (all_spec : ∀ x, x ∈ all) {P : α → Prop} :
-    (∃ x ∈ all, P x) ↔ (∃ x, P x) := by
-  grind
-
-def Decidable.exists_of_list_mem {α} {all : List α} (all_spec : ∀ x, x ∈ all) {P : α → Prop}
-    (h : DecidablePred P) : Decidable (∃ x, P x) := by
-  apply @decidable_of_iff (∃ x, P x) (∃ x ∈ all, P x) (exists_in_all_iff_exists all_spec)
-
-def Decidable.forall_implies_of_list_mem {α} {P Q : α → Prop} (all : List α)
-    (all_spec : ∀ x, Q x ↔ x ∈ all) (h : DecidablePred P)
-    : Decidable (∀ x, Q x → P x) := by
-  have : Decidable (∀ (x : α), x ∈ all → P x) := List.decidableBAll P all
-  apply @decidable_of_iff _ (∀ (x : α), x ∈ all → P x)
-  grind
-
 /-- This implements the model checker so we can evaluate examples. -/
-instance HState.eval_dec {N M H} φ : Decidable (@HState.eval N M H φ) := by
+instance HState.eval_dec {P M H} φ : Decidable (@HState.eval P M H φ) := by
   cases φ <;> simp_all [HState.eval]
   · apply Bool.decEq
   case neg φ =>
-    have IH := @eval_dec N M H φ
+    have IH := @eval_dec P M H φ
     exact instDecidableNot
   case conj φ1 φ2 =>
-    have IH1 := @eval_dec N M H φ1
-    have IH2 := @eval_dec N M H φ2
+    have IH1 := @eval_dec P M H φ1
+    have IH2 := @eval_dec P M H φ2
     exact instDecidableAnd
   case mov φ =>
     apply Decidable.exists_of_list_mem M.all_spec
@@ -244,7 +230,7 @@ instance HState.eval_dec {N M H} φ : Decidable (@HState.eval N M H φ) := by
     · simp_all; apply eval_dec φ
     · apply isFalse; grind
   case K φ =>
-    have IH := fun H => @eval_dec N M H φ
+    have IH := fun H => @eval_dec P M H φ
     apply Decidable.forall_implies_of_list_mem (equiv_all ⟨H.σ, H.isExec⟩)
       (fun _ => equiv_all_spec)
       (fun _ => IH _)
