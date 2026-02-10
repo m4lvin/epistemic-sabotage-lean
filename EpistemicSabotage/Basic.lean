@@ -95,6 +95,7 @@ def State.ValidHist {M} (S : @State P M) : Type := { σ : @History M.N // σ.isE
 /-! ## Tooling -/
 
 class Semantics a where
+  /-- Overloaded notation for semantics. -/
   satisfies : a → @Form P → Prop
 
 infix:60 " ⊧ " => Semantics.satisfies

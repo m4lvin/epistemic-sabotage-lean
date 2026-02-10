@@ -21,21 +21,21 @@ def myS₀ : State myModel := ⟨myRel, (0 : Fin 3)⟩
 
 -- using the history-based semantics:
 
-#eval myS₀ ⊧ ◇ ◇  p₂
+#eval myS₀.toHState ⊧ ◇ ◇  p₂
 
-#eval myS₀ ⊧ 𝕂 ◇ ◇  p₂
+#eval myS₀.toHState ⊧ 𝕂 ◇ ◇  p₂
 
-#eval myS₀ ⊧ ✦ ◇ ◇  p₂
+#eval myS₀.toHState ⊧ ✦ ◇ ◇  p₂
 
-#eval myS₀ ⊧ ✦ 𝕂 ◇ ◇ p₂
+#eval myS₀.toHState ⊧ ✦ 𝕂 ◇ ◇ p₂
 
 -- using the graph-based semantics:
 
-#eval State.toGState myS₀ ⊧ ◇ ◇  p₂
+#eval myS₀.toGState ⊧ ◇ ◇  p₂
 
-#eval State.toGState myS₀ ⊧ 𝕂 ◇ ◇  p₂
+#eval myS₀.toGState  ⊧ 𝕂 ◇ ◇  p₂
 
-#eval State.toGState myS₀ ⊧ ✦ ◇ ◇  p₂
+#eval myS₀.toGState ⊧ ✦ ◇ ◇  p₂
 
-#eval State.toGState myS₀ ⊧ ✦ 𝕂 ◇ ◇ p₂ -- ?!?!?!?!?!?!? PROBLEM
+#eval myS₀.toGState ⊧ ✦ 𝕂 ◇ ◇ p₂ -- ?!?!?!?!?!?!? PROBLEM
 -- says true but above says false :-/

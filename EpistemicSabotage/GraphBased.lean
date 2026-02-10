@@ -110,5 +110,5 @@ instance GState.eval_dec {P M G} φ : Decidable (@GState.eval P M G φ) := by
     simp only [GState.eval, List.mem_attach, forall_const, Subtype.forall]
     apply this
 
-instance (S : @State P M) : Decidable (@Semantics.satisfies P _ _ S.toGState φ) :=
+instance (G : @GState P M) : Decidable (@Semantics.satisfies P _ _ G φ) :=
   GState.eval_dec φ

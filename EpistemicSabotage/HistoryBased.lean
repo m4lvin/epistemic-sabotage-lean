@@ -117,8 +117,12 @@ def Form.historyValid (φ : @Form P) : Prop := ∀ M, ∀ G : @HState P M, HStat
 
 instance instSemanticsHState {M : @Model P} : @Semantics P (@HState P M) := ⟨HState.eval⟩
 
+/-- Initial history state. -/
+def State.toHState {M} (S₀ : @State P M) : @HState P M := ⟨S₀, [], by simp⟩
+
+/-- Evaluate formulas at a `State` by converting it to an `HState`. -/
 instance instSemanticsState {M : @Model P} : @Semantics P (@State P M) :=
-  ⟨fun S₀ φ => HState.eval ⟨S₀, [], by simp⟩ φ⟩
+  ⟨fun S₀ φ => S₀.toHState.eval φ⟩
 
 /-! ## Decidability / Model Checking -/
 
@@ -235,5 +239,8 @@ instance HState.eval_dec {P M H} φ : Decidable (@HState.eval P M H φ) := by
       (fun _ => equiv_all_spec)
       (fun _ => IH _)
 
-instance {S : @State P M} {φ : Form}: Decidable (@Semantics.satisfies P _ _ S φ) :=
+instance {M} {S : @State P M} {φ : Form} : Decidable (@Semantics.satisfies P _ _ S.toHState φ) :=
+  @HState.eval_dec _ M ⟨S, [], by simp⟩ φ
+
+instance {M} {S : @State P M} {φ : Form} : Decidable (@Semantics.satisfies P _ _ S φ) :=
   @HState.eval_dec _ M ⟨S, [], by simp⟩ φ
