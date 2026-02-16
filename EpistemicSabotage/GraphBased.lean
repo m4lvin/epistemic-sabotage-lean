@@ -18,14 +18,17 @@ structure GState M where
 def see {M : @Model P} : @State P M → @Relation M.N
   | ⟨E, s⟩ => E.filter (fun (x,y) => have := M.N_decEq; s ∈ [x, y])
 
+/-- We define ~ here because (so far) we do not use Mathlib. -/
+infixl:50 " ~ " => List.Perm
+
 /-- Def 15: Updating a `GState` with a single `Action`. -/
 def GState.apply {M : @Model P} : GState M → @Action M.N → Option (GState M)
   | ⟨S, R, inc⟩, .move x y =>
       match h : S.apply (.move x y) with
       | .none => .none
       | .some S' =>
-        let R' := R.filter (have := M.N_decEq; see S' == see ⟨·, S'.2⟩)
-        let inc' : S'.fst ∈ R' := by simp_all [R', State.apply]; grind
+        let R' := R.filter (fun E' => have := M.N_decEq; see S' ~ see ⟨E', S'.2⟩)
+        let inc' : S'.fst ∈ R' := by simp_all [R', State.apply]; grind [List.Perm.refl]
         .some ⟨S', R', inc'⟩
   | ⟨S, R, inc⟩, .del  x y =>
       match h : S.apply (.del x y) with
@@ -35,8 +38,8 @@ def GState.apply {M : @Model P} : GState M → @Action M.N → Option (GState M)
         let R' := (R.map (@List.erase _
           (@instBEqProd _ _ (@instBEqOfDecidableEq _ M.N_decEq) (@instBEqOfDecidableEq _ M.N_decEq))
           · (x,y))
-          ).filter (have := M.N_decEq; see S' = see ⟨·, S.2⟩)
-        let inc' : S'.fst ∈ R' := by simp_all [R', State.apply]; grind
+          ).filter (have := M.N_decEq; see S' ~ see ⟨·, S.2⟩)
+        let inc' : S'.fst ∈ R' := by simp_all [R', State.apply]; grind [List.Perm.refl]
         .some ⟨S', R', inc'⟩
 
 /-- Execute a history on a graph state.
