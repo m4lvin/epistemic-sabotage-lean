@@ -43,6 +43,9 @@ structure Model where
   all_spec : ∀ n, n ∈ all
   V : @Valuation N P
 
+instance Model.instBEqProdN {M : @Model P} : BEq (M.N × M.N) := by
+  have := M.N_decEq; exact instBEqProd
+
 /-- A relation is a list of pairs.
 (Mathlib has `Relation = N → N → Prop` but we want decidability and easy deletion. -/
 abbrev Relation N := List (N × N)

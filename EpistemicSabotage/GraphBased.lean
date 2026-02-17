@@ -30,16 +30,21 @@ def GState.apply {M : @Model P} : GState M → @Action M.N → Option (GState M)
         let R' := R.filter (fun E' => have := M.N_decEq; see S' ~ see ⟨E', S'.2⟩)
         let inc' : S'.fst ∈ R' := by simp_all [R', State.apply]; grind [List.Perm.refl]
         .some ⟨S', R', inc'⟩
-  | ⟨S, R, inc⟩, .del  x y =>
+  | ⟨S, R, inc⟩, .del x y =>
       match h : S.apply (.del x y) with
       | .none => .none
       | .some S' =>
-        -- Some extra annotation here to use exact same BEq instance as in `State.apply`.
-        let R' := (R.map (@List.erase _
-          (@instBEqProd _ _ (@instBEqOfDecidableEq _ M.N_decEq) (@instBEqOfDecidableEq _ M.N_decEq))
-          · (x,y))
-          ).filter (have := M.N_decEq; see S' ~ see ⟨·, S.2⟩)
-        let inc' : S'.fst ∈ R' := by simp_all [R', State.apply]; grind [List.Perm.refl]
+        let R' := (R.flatMap (fun E' => -- for any E' ∈ R consider any edges for deletion ...
+            E'.map (fun x'y' => @List.erase _ _ E' x'y'))
+          ).filter (have := M.N_decEq; see S' ~ see ⟨·, S.2⟩) -- ... but restrict to to same `see`.
+        let inc' : S'.fst ∈ R' := by
+          simp [R']
+          constructor
+          · refine ⟨S.fst, inc, x, y, ?_⟩
+            unfold State.apply at h
+            grind
+          · simp_all [State.apply]
+            grind [List.Perm.refl]
         .some ⟨S', R', inc'⟩
 
 theorem GState.apply_isSome_iff_State_apply {G : GState M} :
