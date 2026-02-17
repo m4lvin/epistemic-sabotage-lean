@@ -42,14 +42,67 @@ def GState.apply {M : @Model P} : GState M → @Action M.N → Option (GState M)
         let inc' : S'.fst ∈ R' := by simp_all [R', State.apply]; grind [List.Perm.refl]
         .some ⟨S', R', inc'⟩
 
+theorem GState.apply_isSome_iff_State_apply {G : GState M} :
+    (G.S.apply a).isSome ↔ (G.apply a).isSome := by
+  rcases G with ⟨S, R, inc⟩
+  cases a <;> simp <;> grind [GState.apply]
+
+theorem GState.apply_some_then_State_apply_some {G : GState M} :
+    G.apply a = some F → G.S.apply a = some F.S := by
+  rcases G with ⟨S, R, inc⟩
+  cases a <;> simp <;> grind [GState.apply]
+
 /-- Execute a history on a graph state.
 Partial function because not all `History` values are executable. -/
 def GState.after {M : @Model P} : GState M → @History M.N → Option (GState M)
   | G, [] => .some G
-  | G, (a :: rest) => after G rest >>= fun G' => G'.apply a
+  | G, (a :: rest) => GState.after G rest >>= fun G' => G'.apply a
+
+theorem GState.after_some_then_State_after_some {G F : GState M} :
+    G.after σ = some F → G.S.after σ = some F.S := by
+  induction σ generalizing F <;> simp [GState.after, State.after]
+  · grind
+  case cons a rest IH =>
+    intro hyp
+    simp [Option.bind] at hyp
+    cases h : G.after rest
+    · simp_all
+    · simp_all
+      apply GState.apply_some_then_State_apply_some
+      assumption
+
+theorem GState.after_isSome_iff_State_after_isSome {M : @Model P} {G : GState M} σ :
+    (G.after σ).isSome ↔ (G.S.after σ).isSome := by
+  cases σ
+  · simp [GState.after, State.after]
+  case cons a rest =>
+    simp [GState.after, State.after]
+    cases h : G.after rest
+    case none =>
+      simp
+      intro S
+      have IH := @GState.after_isSome_iff_State_after_isSome M G rest
+      grind
+    case some preG =>
+      have IH := (@GState.after_isSome_iff_State_after_isSome M G rest).mp (by simp_all)
+      rw [GState.after_some_then_State_after_some h]
+      grind [GState.apply_isSome_iff_State_apply]
+
+theorem GState.after_isSome_of_ValidHist {M : @Model P} (G : GState M) (σ : @State.ValidHist P M G.S) :
+    (GState.after G σ.1).isSome := by
+  rcases σ with ⟨σ,h⟩
+  unfold History.isExectuable at h
+  rw [@after_isSome_iff_State_after_isSome]
+  exact h
 
 def GState.isReachable {M : @Model P} (G : GState M) : Prop :=
   ∃ S₀ σ, GState.after ⟨S₀, [S₀.1], by simp⟩ σ = .some G
+
+/-- Execute a valid history on a graph state. -/
+def GState.afterV {M : @Model P} : (G : GState M) → @State.ValidHist P M G.S → GState M
+  | G, ⟨σ,h⟩ => match h' : G.after σ with
+      | some G' => G'
+      | none => by exfalso; have := @GState.after_isSome_of_ValidHist _ M G ⟨σ,h⟩; grind
 
 /-! ## Semantics -/
 
