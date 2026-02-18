@@ -47,7 +47,7 @@ def equiv {M : @Model P} {S₀ : State M} : S₀.ValidHist → S₀.ValidHist �
   | ⟨.move _ _ :: _, _⟩, ⟨ .del  _ _ :: _, _⟩ => False
   | ⟨.del  _ _ :: _, _⟩, ⟨ .move _ _ :: _, _⟩ => False
 termination_by
-  σ => σ.1.length
+  σ => σ.val.length
 
 @[simp]
 theorem equiv_refl {M : @Model P} {S₀ : State M} (σ : S₀.ValidHist) :
@@ -77,7 +77,7 @@ theorem equiv_symm {M : @Model P} {S₀ : State M} {σ τ : S₀.ValidHist} :
     intro equ_before
     have IH := equiv_symm equ_before
     simp_all
-termination_by σ.1.length
+termination_by σ.val.length
 
 theorem equiv_trans {M : @Model P} {S₀ : State M} {ρ σ τ : S₀.ValidHist} :
     equiv ρ σ → equiv σ τ → equiv ρ τ := by
@@ -93,7 +93,7 @@ theorem equiv_trans {M : @Model P} {S₀ : State M} {ρ σ τ : S₀.ValidHist} 
   · intro rs_equ_before rs_see_eq st_equ_before st_see_eq
     have IH := equiv_trans rs_equ_before st_equ_before
     simp_all
-termination_by σ.1.length
+termination_by σ.val.length
 
 /-- The `equiv` is an equivalence relation. -/
 theorem equiv_Equivalence {M : @Model P} {S₀ : State M} : Equivalence (@equiv P M S₀) := by
@@ -111,7 +111,7 @@ def HState.eval {M : @Model P} (H : @HState P M) (φ : @Form P) : Prop :=
     | .conj φ₁ φ₂ => eval H φ₁ ∧ eval H φ₂
     | .mov φ => ∃ x y h', eval ⟨S₀, .move x y :: σ, h'⟩ φ
     | .del φ => ∃ x y h', eval ⟨S₀, .del  x y :: σ, h'⟩ φ
-    | .K φ => ∀ vτ, equiv ⟨σ, h⟩ vτ → eval ⟨S₀, vτ.1, vτ.2⟩ φ
+    | .K φ => ∀ vτ, equiv ⟨σ, h⟩ vτ → eval ⟨S₀, vτ.val, vτ.property⟩ φ
 
 def Form.historyValid (φ : @Form P) : Prop := ∀ M, ∀ G : @HState P M, HState.eval G φ
 
@@ -137,20 +137,20 @@ def equiv_all {M : @Model P} {S₀ : State M} : S₀.ValidHist → List S₀.Val
   | ⟨[], h⟩ => [⟨[], h⟩]
   | ⟨.move x y :: σ, h1⟩ =>
       (equiv_all ⟨σ, pre h1⟩).attach.flatMap (fun τ =>
-        if h : isExectuable S₀ (Action.move x y :: τ.1.1)
+        if h : isExectuable S₀ (Action.move x y :: τ.val.val)
         then
-          if (HState.see ⟨S₀, .move x y :: σ, h1⟩ = HState.see ⟨S₀, .move x y :: τ.1.1, h⟩)
-          then [ ⟨.move x y :: τ.1.1, h⟩ ]
+          if (HState.see ⟨S₀, .move x y :: σ, h1⟩ = HState.see ⟨S₀, .move x y :: τ.val.val, h⟩)
+          then [ ⟨.move x y :: τ.val.val, h⟩ ]
           else [ ]
         else [ ])
   | ⟨.del x y :: σ, h1⟩ =>
       (equiv_all ⟨σ, pre h1⟩).attach.flatMap (fun τ =>
         M.all.flatMap (fun x' =>
           M.all.flatMap (fun y' =>
-            if h2 : isExectuable S₀ (Action.del x' y' :: τ.1.1)
+            if h2 : isExectuable S₀ (Action.del x' y' :: τ.val.val)
             then
-              if (HState.see ⟨S₀, .del x y :: σ, h1⟩ = HState.see ⟨S₀, .del x' y' :: τ.1.1, h2⟩)
-              then [ ⟨.del x' y' :: τ.1.1, h2⟩ ]
+              if (HState.see ⟨S₀, .del x y :: σ, h1⟩ = HState.see ⟨S₀, .del x' y' :: τ.val.val, h2⟩)
+              then [ ⟨.del x' y' :: τ.val.val, h2⟩ ]
               else [ ]
             else [ ])))
 termination_by

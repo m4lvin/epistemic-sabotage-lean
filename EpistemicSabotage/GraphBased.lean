@@ -18,8 +18,7 @@ structure GState M where
 def see {M : @Model P} : @State P M → @Relation M.N
   | ⟨E, s⟩ => E.filter (fun (x,y) => have := M.N_decEq; s ∈ [x, y])
 
-/-- We define ~ here because (so far) we do not use Mathlib. -/
-infixl:50 " ~ " => List.Perm
+open List -- to get ~ notation for List.Perm
 
 /-- Def 15: Updating a `GState` with a single `Action`. -/
 def GState.apply {M : @Model P} : GState M → @Action M.N → Option (GState M)
@@ -35,7 +34,7 @@ def GState.apply {M : @Model P} : GState M → @Action M.N → Option (GState M)
       | .none => .none
       | .some S' =>
         let R' := (R.flatMap (fun E' => -- for any E' ∈ R consider any edges for deletion ...
-            E'.map (fun x'y' => @List.erase _ _ E' x'y'))
+            E'.map (fun x'y' => E'.erase x'y'))
           ).filter (have := M.N_decEq; see S' ~ see ⟨·, S.2⟩) -- ... but restrict to to same `see`.
         let inc' : S'.fst ∈ R' := by
           simp [R']
@@ -93,8 +92,8 @@ theorem GState.after_isSome_iff_State_after_isSome {M : @Model P} {G : GState M}
       rw [GState.after_some_then_State_after_some h]
       grind [GState.apply_isSome_iff_State_apply]
 
-theorem GState.after_isSome_of_ValidHist {M : @Model P} (G : GState M) (σ : @State.ValidHist P M G.S) :
-    (GState.after G σ.1).isSome := by
+theorem GState.after_isSome_of_ValidHist {M : @Model P} (G : GState M)
+    (σ : @State.ValidHist P M G.S) : (GState.after G σ.val).isSome := by
   rcases σ with ⟨σ,h⟩
   unfold History.isExectuable at h
   rw [@after_isSome_iff_State_after_isSome]
