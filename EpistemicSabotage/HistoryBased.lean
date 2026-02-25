@@ -15,25 +15,25 @@ structure HState M where
   isExec : σ.isExectuable S₀
 
 /-- The current point after the history is executed. -/
-def now {M : @Model P} : HState M → State M
+def now {M : @PreModel P} : HState M → State M
   | ⟨S, σ, h⟩ => match _ : (S.after σ) with
     | none => by exfalso; simp_all [History.isExectuable]
     | some p => p
 
 /-- The still remaining edges. -/
-def links {M : @Model P} : @HState P M → @Relation M.N := Prod.fst ∘ now
+def links {M : @PreModel P} : @HState P M → @Relation M.N := Prod.fst ∘ now
 
 /-- The current location of traveller. -/
-def HState.loc {M : @Model P} : @HState P M → M.N := Prod.snd ∘ now
+def HState.loc {M : @PreModel P} : @HState P M → M.N := Prod.snd ∘ now
 
-def HState.see {M : @Model P} : @HState P M → @Relation M.N
+def HState.see {M : @PreModel P} : @HState P M → @Relation M.N
   | ⟨S, σ, h⟩ => S.1.filter (fun (x,y) => have := M.N_decEq; loc ⟨S, σ, h⟩ ∈ [x, y])
 
 /-! ## Epistemic Accessibility Relation -/
 
 open History in
 /-- Def 4 -/
-def equiv {M : @Model P} {S₀ : State M} : S₀.ValidHist → S₀.ValidHist → Prop
+def equiv {M : @PreModel P} {S₀ : State M} : S₀.ValidHist → S₀.ValidHist → Prop
   | ⟨[], _⟩ , ⟨[], _⟩ => True
   | ⟨.move x y :: σ, h1⟩, ⟨.move x' y' :: τ, h2⟩ => equiv ⟨σ, pre h1⟩ ⟨τ, pre h2⟩ ∧ x = x' ∧ y = y'
                                                     ∧   HState.see ⟨S₀, .move x  y  :: σ, h1⟩
@@ -50,7 +50,7 @@ termination_by
   σ => σ.val.length
 
 @[simp]
-theorem equiv_refl {M : @Model P} {S₀ : State M} (σ : S₀.ValidHist) :
+theorem equiv_refl {M : @PreModel P} {S₀ : State M} (σ : S₀.ValidHist) :
     equiv σ σ := by
   rcases σ with ⟨σ, σ_isExec⟩
   induction σ
@@ -59,14 +59,14 @@ theorem equiv_refl {M : @Model P} {S₀ : State M} (σ : S₀.ValidHist) :
     cases m <;> simp [equiv] <;> apply IH
 
 @[simp]
-theorem equiv_refl_ext {M : @Model P} {S₀ : State M} (σ) {h h' : History.isExectuable S₀ σ} :
+theorem equiv_refl_ext {M : @PreModel P} {S₀ : State M} (σ) {h h' : History.isExectuable S₀ σ} :
     equiv ⟨σ,h⟩ ⟨σ,h'⟩ := by
   induction σ
   · simp
   case cons m σ IH =>
     cases m <;> simp <;> apply IH
 
-theorem equiv_symm {M : @Model P} {S₀ : State M} {σ τ : S₀.ValidHist} :
+theorem equiv_symm {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHist} :
     equiv σ τ → equiv τ σ := by
   rcases σ with ⟨σ, σ_isExec⟩
   rcases τ with ⟨τ, τ_isExec⟩
@@ -79,7 +79,7 @@ theorem equiv_symm {M : @Model P} {S₀ : State M} {σ τ : S₀.ValidHist} :
     simp_all
 termination_by σ.val.length
 
-theorem equiv_trans {M : @Model P} {S₀ : State M} {ρ σ τ : S₀.ValidHist} :
+theorem equiv_trans {M : @PreModel P} {S₀ : State M} {ρ σ τ : S₀.ValidHist} :
     equiv ρ σ → equiv σ τ → equiv ρ τ := by
   rcases ρ with ⟨ρ, ρ_isExec⟩
   rcases σ with ⟨σ, σ_isExec⟩
@@ -96,13 +96,13 @@ theorem equiv_trans {M : @Model P} {S₀ : State M} {ρ σ τ : S₀.ValidHist} 
 termination_by σ.val.length
 
 /-- The `equiv` is an equivalence relation. -/
-theorem equiv_Equivalence {M : @Model P} {S₀ : State M} : Equivalence (@equiv P M S₀) := by
+theorem equiv_Equivalence {M : @PreModel P} {S₀ : State M} : Equivalence (@equiv P M S₀) := by
   refine ⟨equiv_refl, equiv_symm, equiv_trans⟩
 
 /-! ## Semantics -/
 
 /-- Def 7: History-based semantics -/
-def HState.eval {M : @Model P} (H : @HState P M) (φ : @Form P) : Prop :=
+def HState.eval {M : @PreModel P} (H : @HState P M) (φ : @Form P) : Prop :=
   match H with
   | ⟨S₀, σ, h⟩ =>
     match φ with
@@ -115,25 +115,25 @@ def HState.eval {M : @Model P} (H : @HState P M) (φ : @Form P) : Prop :=
 
 def Form.historyValid (φ : @Form P) : Prop := ∀ M, ∀ G : @HState P M, HState.eval G φ
 
-instance instSemanticsHState {M : @Model P} : @Semantics P (@HState P M) := ⟨HState.eval⟩
+instance instSemanticsHState {M : @PreModel P} : @Semantics P (@HState P M) := ⟨HState.eval⟩
 
 /-- Initial history state. -/
 def State.toHState {M} (S₀ : @State P M) : @HState P M := ⟨S₀, [], by simp⟩
 
 /-- Evaluate formulas at a `State` by converting it to an `HState`. -/
-instance instSemanticsState {M : @Model P} : @Semantics P (@State P M) :=
+instance instSemanticsState {M : @PreModel P} : @Semantics P (@State P M) :=
   ⟨fun S₀ φ => S₀.toHState.eval φ⟩
 
 /-! ## Decidability / Model Checking -/
 
-instance HState.Decidable_see_eq {M : @Model P} {H1 H2 : @HState P M} :
+instance HState.Decidable_see_eq {M : @PreModel P} {H1 H2 : @HState P M} :
     Decidable  (H1.see = H2.see) := by
   have := M.N_decEq
   apply instDecidableEqList
 
 open History in
 /-- Computable version of `equiv`: given one history, return list of all equivalent ones. -/
-def equiv_all {M : @Model P} {S₀ : State M} : S₀.ValidHist → List S₀.ValidHist
+def equiv_all {M : @PreModel P} {S₀ : State M} : S₀.ValidHist → List S₀.ValidHist
   | ⟨[], h⟩ => [⟨[], h⟩]
   | ⟨.move x y :: σ, h1⟩ =>
       (equiv_all ⟨σ, pre h1⟩).attach.flatMap (fun τ =>
@@ -159,7 +159,7 @@ decreasing_by
   · simp
   · simp
 
-theorem equiv_all_spec {M : @Model P} {S₀ : State M} {σ τ : S₀.ValidHist} :
+theorem equiv_all_spec {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHist} :
     equiv σ τ ↔ τ ∈ equiv_all σ := by
   rcases σ with ⟨σ, σ_isExec⟩
   rcases τ with ⟨τ, τ_isExec⟩

@@ -6,7 +6,7 @@ notation "p₁" => Form.atom 1
 notation "p₂" => Form.atom 2
 
 /-- Three vertices, each satisfying a unique atomic proposition. -/
-def myModel : @Model Nat where
+def myModel : @PreModel Nat where
   N := Fin 3
   N_decEq := by exact instDecidableEqOfLawfulBEq
   all := [0,1,2]

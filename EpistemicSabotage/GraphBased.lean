@@ -15,13 +15,13 @@ structure GState M where
   inc : S.1 ∈ R
 
 /-- Which edges does traveller see here? -/
-def see {M : @Model P} : @State P M → @Relation M.N
+def see {M : @PreModel P} : @State P M → @Relation M.N
   | ⟨E, s⟩ => E.filter (fun (x,y) => have := M.N_decEq; s ∈ [x, y])
 
 open List -- to get ~ notation for List.Perm
 
 /-- Def 15: Updating a `GState` with a single `Action`. -/
-def GState.apply {M : @Model P} : GState M → @Action M.N → Option (GState M)
+def GState.apply {M : @PreModel P} : GState M → @Action M.N → Option (GState M)
   | ⟨S, R, inc⟩, .move x y =>
       match h : S.apply (.move x y) with
       | .none => .none
@@ -58,7 +58,7 @@ theorem GState.apply_some_then_State_apply_some {G : GState M} :
 
 /-- Execute a history on a graph state.
 Partial function because not all `History` values are executable. -/
-def GState.after {M : @Model P} : GState M → @History M.N → Option (GState M)
+def GState.after {M : @PreModel P} : GState M → @History M.N → Option (GState M)
   | G, [] => .some G
   | G, (a :: rest) => GState.after G rest >>= fun G' => G'.apply a
 
@@ -75,7 +75,7 @@ theorem GState.after_some_then_State_after_some {G F : GState M} :
       apply GState.apply_some_then_State_apply_some
       assumption
 
-theorem GState.after_isSome_iff_State_after_isSome {M : @Model P} {G : GState M} σ :
+theorem GState.after_isSome_iff_State_after_isSome {M : @PreModel P} {G : GState M} σ :
     (G.after σ).isSome ↔ (G.S.after σ).isSome := by
   cases σ
   · simp [GState.after, State.after]
@@ -92,18 +92,18 @@ theorem GState.after_isSome_iff_State_after_isSome {M : @Model P} {G : GState M}
       rw [GState.after_some_then_State_after_some h]
       grind [GState.apply_isSome_iff_State_apply]
 
-theorem GState.after_isSome_of_ValidHist {M : @Model P} (G : GState M)
+theorem GState.after_isSome_of_ValidHist {M : @PreModel P} (G : GState M)
     (σ : @State.ValidHist P M G.S) : (GState.after G σ.val).isSome := by
   rcases σ with ⟨σ,h⟩
   unfold History.isExectuable at h
   rw [@after_isSome_iff_State_after_isSome]
   exact h
 
-def GState.isReachable {M : @Model P} (G : GState M) : Prop :=
+def GState.isReachable {M : @PreModel P} (G : GState M) : Prop :=
   ∃ S₀ σ, GState.after ⟨S₀, [S₀.1], by simp⟩ σ = .some G
 
 /-- Execute a valid history on a graph state. -/
-def GState.afterV {M : @Model P} : (G : GState M) → @State.ValidHist P M G.S → GState M
+def GState.afterV {M : @PreModel P} : (G : GState M) → @State.ValidHist P M G.S → GState M
   | G, ⟨σ,h⟩ => match h' : G.after σ with
       | some G' => G'
       | none => by exfalso; have := @GState.after_isSome_of_ValidHist _ M G ⟨σ,h⟩; grind
@@ -111,7 +111,7 @@ def GState.afterV {M : @Model P} : (G : GState M) → @State.ValidHist P M G.S �
 /-! ## Semantics -/
 
 /-- Def 16: Graph-based semantics -/
-def GState.eval {M : @Model P} (G : @GState P M) : @Form P → Prop
+def GState.eval {M : @PreModel P} (G : @GState P M) : @Form P → Prop
   | .atom p => M.V p G.1.2
   | .neg φ => ¬ eval G φ
   | .conj φ₁ φ₂ => eval G φ₁ ∧ eval G φ₂
@@ -121,7 +121,7 @@ def GState.eval {M : @Model P} (G : @GState P M) : @Form P → Prop
 
 def Form.graphValid (φ : @Form P) : Prop := ∀ M, ∀ G : @GState P M, GState.eval G φ
 
-instance {M : @Model P} : @Semantics P (@GState P M) := ⟨GState.eval⟩
+instance {M : @PreModel P} : @Semantics P (@GState P M) := ⟨GState.eval⟩
 
 /-- Singleton graph state. -/
 def State.toGState {M} (S₀ : @State P M) : @GState P M := ⟨S₀, [S₀.1], by simp⟩

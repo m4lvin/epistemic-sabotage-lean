@@ -39,15 +39,15 @@ example : (◇ (Form.atom 1) ⋀ (Form.atom 2))
 /-- A valuation labels each node with a set of propositions. -/
 def Valuation N := N → P → Bool
 
-/-- A model is a finite set `N` of enumerable nodes and a valuation `V`. -/
-structure Model where
+/-- A pre-model is a finite set `N` of enumerable nodes and a valuation `V`. -/
+structure PreModel where
   N : Type
   N_decEq : DecidableEq N
   all : List N
   all_spec : ∀ n, n ∈ all
   V : @Valuation N P
 
-instance Model.instBEqProdN {M : @Model P} : BEq (M.N × M.N) := by
+instance Model.instBEqProdN {M : @PreModel P} : BEq (M.N × M.N) := by
   have := M.N_decEq; exact instBEqProd
 
 /-- A relation is a list of pairs.
@@ -55,7 +55,7 @@ instance Model.instBEqProdN {M : @Model P} : BEq (M.N × M.N) := by
 abbrev Relation N := List (N × N)
 
 /-- A state (for standard SML) for a model is a pair: current relation + current location. -/
-def State (M : @Model P) := @Relation M.N × M.N
+def State (M : @PreModel P) := @Relation M.N × M.N
 
 /-- An action is either a move or a deletion. -/
 inductive Action {N : Type}
@@ -69,7 +69,7 @@ So σ = a₁ a₂ … aₙ in the paper is represented as [aₙ, …, a₂, a₁
 def History {N} := List (@Action N)
 
 /-- Def 2: apply a single `Action` to a `State`. -/
-def State.apply {M : @Model P} : (Es : State M) → @Action M.N → Option (State M)
+def State.apply {M : @PreModel P} : (Es : State M) → @Action M.N → Option (State M)
   | ⟨E, s⟩, .move x y =>
       have := M.N_decEq
       if x = s ∧ (x,y) ∈ E then .some ⟨E, y⟩ else none
@@ -79,15 +79,15 @@ def State.apply {M : @Model P} : (Es : State M) → @Action M.N → Option (Stat
 
 /-- Execute history on a `State`.
 Partial function because not all `History` values are executable. -/
-def State.after {M : @Model P} : State M → @History M.N → Option (State M)
+def State.after {M : @PreModel P} : State M → @History M.N → Option (State M)
   | S, [] => .some S
   | S, (a :: rest) => after S rest >>= fun T => T.apply a
 
-def History.isExectuable {M : @Model P} (S : State M) (σ : @History M.N) : Bool :=
+def History.isExectuable {M : @PreModel P} (S : State M) (σ : @History M.N) : Bool :=
   (S.after σ).isSome
 
 @[simp]
-theorem History.nil_isExectuable {M : @Model P} (S : State M) :
+theorem History.nil_isExectuable {M : @PreModel P} (S : State M) :
     History.isExectuable S [] = true := by
   simp [History.isExectuable, State.after]
 
