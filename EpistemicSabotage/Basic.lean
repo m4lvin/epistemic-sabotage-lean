@@ -14,11 +14,15 @@ inductive Form : Type
 | del : Form → Form
 | K : Form → Form
 
-def Form.movBox (φ : @Form P) : @Form P := .neg (.mov (.neg φ))
-def Form.delBox (φ : @Form P) : @Form P := .neg (.del (.neg φ))
-
+-- propositional connectives:
+def Form.imp (φ : @Form P) (φ2 : @Form P) := Form.neg (.conj φ (.neg φ2))
 prefix:80 "~" => Form.neg
 infixr:75 " ⋀ " => Form.conj
+infixr:70 " ⇒ " => Form.imp
+
+-- modal operators:
+def Form.movBox (φ : @Form P) : @Form P := .neg (.mov (.neg φ))
+def Form.delBox (φ : @Form P) : @Form P := .neg (.del (.neg φ))
 prefix:80 "◇" => Form.mov
 prefix:80 "□" => Form.movBox
 prefix:80 "✦" => Form.del
