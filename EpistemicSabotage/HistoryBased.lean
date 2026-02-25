@@ -99,9 +99,11 @@ termination_by σ.val.length
 theorem equiv_Equivalence {M : @PreModel P} {S₀ : State M} : Equivalence (@equiv P M S₀) := by
   refine ⟨equiv_refl, equiv_symm, equiv_trans⟩
 
+-- TODO equiv implies same type ?
+
 /-! ## Semantics -/
 
-/-- Def 7: History-based semantics -/
+/-- History-based semantics -/
 def HState.eval {M : @PreModel P} (H : @HState P M) (φ : @Form P) : Prop :=
   match H with
   | ⟨S₀, σ, h⟩ =>
@@ -116,6 +118,15 @@ def HState.eval {M : @PreModel P} (H : @HState P M) (φ : @Form P) : Prop :=
 def Form.historyValid (φ : @Form P) : Prop := ∀ M, ∀ G : @HState P M, HState.eval G φ
 
 instance instSemanticsHState {M : @PreModel P} : @Semantics P (@HState P M) := ⟨HState.eval⟩
+
+theorem HState.eval_imp :
+    HState.eval H (φ1 ⇒ φ2) ↔ (HState.eval H φ1 → HState.eval H φ2) := by
+  simp [HState.eval, Form.imp]
+
+theorem HState.eval_delBox (S₀ : @State P M) (σ : History) h:
+    HState.eval ⟨S₀, σ, h⟩ (▪φ) ↔ ∀ x y h', HState.eval ⟨S₀, .del  x y :: σ, h'⟩ φ := by
+  unfold Form.delBox
+  grind [HState.eval]
 
 /-- Initial history state. -/
 def State.toHState {M} (S₀ : @State P M) : @HState P M := ⟨S₀, [], by simp⟩

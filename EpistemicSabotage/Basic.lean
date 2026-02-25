@@ -68,7 +68,7 @@ inductive Action {N : Type}
 So σ = a₁ a₂ … aₙ in the paper is represented as [aₙ, …, a₂, a₁] here in Lean. -/
 def History {N} := List (@Action N)
 
-/-- Def 2: apply a single `Action` to a `State`. -/
+/-- Apply a single `Action` to a `State`. -/
 def State.apply {M : @PreModel P} : (Es : State M) → @Action M.N → Option (State M)
   | ⟨E, s⟩, .move x y =>
       have := M.N_decEq
