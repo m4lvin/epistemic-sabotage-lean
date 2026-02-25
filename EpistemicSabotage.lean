@@ -6,3 +6,4 @@ import EpistemicSabotage.GraphBased
 import EpistemicSabotage.HistoryBased
 import EpistemicSabotage.Equivalence
 import EpistemicSabotage.Examples
+import EpistemicSabotage.Validities
