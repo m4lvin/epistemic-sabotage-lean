@@ -65,3 +65,49 @@ example : see (myS₀.toGState.afterV ⟨[.del 1 2], by decide⟩).S
 #eval! (myS₀.toGState.afterV ⟨[.del 1 2], by decide⟩).R
 #eval! (myS₀.toGState.afterV ⟨[.del 2 2], by decide⟩).R
 -- This helped to pin down what was wrong in the definition of GState.apply :-)
+
+
+/-! ## (no) perfect recall example -/
+
+/-- Four vertices, each satisfying a unique atomic proposition. -/
+def pModel : @PreModel Nat where
+  N := Fin 4
+  N_decEq := by exact instDecidableEqOfLawfulBEq
+  all := [0,1,2,3]
+  all_spec := by grind
+  V := fun n p => n == p
+
+instance : OfNat pModel.N k := ⟨Fin.ofNat 4 k⟩
+
+/-- A line. -/
+def pRel : Relation (Fin 4) := [(0,1),(1,2),(2,3)]
+
+/-- Initial state with `0` as starting location. -/
+def pS₀ : State pModel := ⟨pRel, (0 : Fin 4)⟩
+
+-- Now consider these two histories: (Note that we list histories backwards in Lean).
+-- They lead to the same `State`:
+#eval pS₀.after [ .del 2 3, .move 0 1, .del 1 2 ]
+#eval pS₀.after [ .del 1 2, .move 0 1, .del 2 3 ]
+
+-- But after the second action (move 0 1) traveller sees different edges:
+#eval ({ S₀ := pS₀, σ := [.move 0 1, .del 1 2], isExec := by decide } : HState _).see
+#eval ({ S₀ := pS₀, σ := [.move 0 1, .del 2 3], isExec := by decide } : HState _).see
+
+-- And thus also the histories are not equivalent:
+example : ¬ @equiv _ _ pS₀
+              ⟨[ .del 2 3, .move 0 1, .del 1 2 ], by decide⟩
+              ⟨[ .del 1 2, .move 0 1, .del 2 3 ], by decide⟩ := by
+  unfold equiv equiv equiv
+  simp
+  decide
+
+-- In the graph-based semantics we get:
+#reduce pS₀.toGState
+#reduce pS₀.toGState.after [ .del 2 3, .move 0 1, .del 1 2 ]
+#reduce pS₀.toGState.after [ .del 1 2, .move 0 1, .del 2 3 ]
+
+-- In particular after the third action we have *exactly the same graph state*:
+example: pS₀.toGState.after [ .del 2 3, .move 0 1, .del 1 2 ]
+       = pS₀.toGState.after [ .del 1 2, .move 0 1, .del 2 3 ] := by
+  rfl -- including the same R (in paper now called κ)
