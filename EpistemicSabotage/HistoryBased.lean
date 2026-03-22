@@ -27,7 +27,7 @@ def links {M : @PreModel P} : @HState P M → @Relation M.N := Prod.fst ∘ now
 def HState.loc {M : @PreModel P} : @HState P M → M.N := Prod.snd ∘ now
 
 def HState.see {M : @PreModel P} : @HState P M → @Relation M.N
-  | ⟨S, σ, h⟩ => S.1.filter (fun (x,y) => have := M.N_decEq; loc ⟨S, σ, h⟩ ∈ [x, y])
+  | H@⟨S, σ, h⟩ => (now H).1.filter (fun (x,y) => have := M.N_decEq; loc ⟨S, σ, h⟩ ∈ [x, y])
 
 /-! ## Epistemic Accessibility Relation -/
 
