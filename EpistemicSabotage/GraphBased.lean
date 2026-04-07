@@ -108,6 +108,30 @@ def GState.afterV {M : @PreModel P} : (G : GState M) → @State.ValidHist P M G.
       | some G' => G'
       | none => by exfalso; have := @GState.after_isSome_of_ValidHist _ M G ⟨σ,h⟩; grind
 
+@[simp]
+theorem GState.afterV_nil : GState.afterV G ⟨[],h⟩ = G := by
+  unfold GState.afterV
+  simp [GState.after]
+
+theorem GState.afterV_def_of_eq_some {M : @PreModel P} {G : @GState P M} {S : State M} {inc σ}
+    (def_G : GState.after ⟨S, [S.1], inc⟩ σ = some G) h
+    : GState.afterV ⟨S, [S.1], inc⟩ ⟨σ, h⟩ = G := by
+  grind [afterV]
+
+theorem GState.afterV_def_then_eq_some {M : @PreModel P} {G : @GState P M} {S : State M} {inc σ}
+    h (def_G : GState.afterV ⟨S, [S.1], inc⟩ ⟨σ, h⟩ = G)
+    : GState.after ⟨S, [S.1], inc⟩ σ = some G := by
+  grind [afterV]
+
+@[simp]
+theorem GSTate.afterV_isReachable :
+    (GState.afterV ⟨S₀, [S₀.1], inc⟩ ⟨σ, h⟩).isReachable := by
+  unfold GState.isReachable
+  refine ⟨S₀, σ, ?_⟩
+  apply GState.afterV_def_then_eq_some
+  simp
+  exact h
+
 /-! ## Semantics -/
 
 /-- Def 16: Graph-based semantics -/
@@ -120,6 +144,9 @@ def GState.eval {M : @PreModel P} (G : @GState P M) : @Form P → Prop
   | .K φ => ∀ E' ∈ G.R.attach, eval ⟨⟨E'.1, G.S.2⟩, G.R, E'.2⟩ φ
 
 def Form.graphValid (φ : @Form P) : Prop := ∀ M, ∀ G : @GState P M, GState.eval G φ
+
+def Form.graphReachableValid (φ : @Form P) : Prop :=
+  ∀ M, ∀ G : @GState P M, G.isReachable → GState.eval G φ
 
 instance {M : @PreModel P} : @Semantics P (@GState P M) := ⟨GState.eval⟩
 

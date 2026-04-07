@@ -8,20 +8,23 @@ variable {P : Type}
 
 /-! ## History States -/
 
-/-- A history state is an initial `State` called `S₀` with an exectuable `History` called `σ`. -/
+/-- A *history state* is an initial `State` called `S₀` with an exectuable `History` called `σ`. -/
 structure HState M where
   S₀ : @State P M
   σ : @History M.N
   isExec : σ.isExectuable S₀
 
-/-- The current point after the history is executed. -/
+/-- The current `State` after the history is executed. -/
 def now {M : @PreModel P} : HState M → State M
   | ⟨S, σ, h⟩ => match _ : (S.after σ) with
     | none => by exfalso; simp_all [History.isExectuable]
     | some p => p
 
+@[simp]
+theorem now_nil : now ⟨S, [], h⟩ = S := by simp [now, State.after]
+
 /-- The still remaining edges. -/
-def links {M : @PreModel P} : @HState P M → @Relation M.N := Prod.fst ∘ now
+def HState.links {M : @PreModel P} : @HState P M → @Relation M.N := Prod.fst ∘ now
 
 /-- The current location of traveller. -/
 def HState.loc {M : @PreModel P} : @HState P M → M.N := Prod.snd ∘ now
