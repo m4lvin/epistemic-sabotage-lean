@@ -30,6 +30,8 @@ theorem epistemic_witness {M : @PreModel P} {G : GState M} :
       ∀ r ∈ G.R, ∃ (τ : S₀.ValidHist), (now ⟨S₀, τ.1, τ.2⟩).1 = r -- List equality maybe too strong?
                                         ∧ equiv σ τ := by
   intro reachG S₀ σ now_def
+  intro r r_in
+  -- TODO: induction on (length of) σ.1 ??
   sorry
 
 /-- Lemma 31 -/
@@ -46,29 +48,54 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [
     simp_all [GState.eval, HState.eval]
     constructor
     -- Graph to History:
-    · rintro ⟨x, y, G', def_G', G'_phi⟩
-      refine ⟨x, y, ?_⟩
+    · rintro ⟨x, y, G', def_G', G'_φ⟩
       have isEx : History.isExectuable S (Action.move x y :: σ) = true := by
-        simp [History.isExectuable]
-        have := @GState.after_isSome_iff_State_after_isSome P M -- useful?
+        rw [History.isExectuable_cons]
+        simp_all
+        have := @GState.apply_some_then_State_apply_some P M (.move x y) _ _ def_G'
+        rw [@Option.isSome_iff_exists]
+        refine ⟨G'.S, ?_⟩
+        rw [@Option.bind_eq_some_iff]
+        refine ⟨(GState.afterV { S := S, R := [S.fst], inc := inc } ⟨σ, h⟩).S, ?_⟩
+        simp_all
+        -- TODO: easy afterV_S lemma(s) ?
         sorry
       specialize @IH (.move x y :: σ) isEx trivial
-      refine ⟨isEx,?_⟩
-      · rw [← IH]
-        have : GState.afterV ⟨S, [S.1], by simp⟩ ⟨Action.move x y :: σ, by grind⟩ = G' := by
-          unfold GState.afterV
-          sorry
-        rw [this]
-        exact G'_phi
+      refine ⟨x, y, isEx, ?_⟩
+      rw [← IH]; clear IH
+      have : GState.afterV ⟨S, [S.1], by simp⟩ ⟨Action.move x y :: σ, by grind⟩ = G' := by
+        -- need afterV_cons lemma?
+        sorry
+      rw [this]
+      exact G'_φ
     -- History to Graph:
-    ·
-      sorry
+    · rintro ⟨x, y, h', _φ⟩
+      refine ⟨x, y, ?_⟩
+      specialize @IH (.move x y :: σ) h' trivial
+      refine ⟨GState.afterV ⟨S, [S.1], inc⟩ ⟨_, h'⟩, ?_, ?_⟩
+      · clear IH
+        -- need same afterV_cons lemma?
+        sorry
+      · rw [IH]
+        exact _φ
   case del φ IH =>
     sorry
   case K φ IH =>
-    -- use Lemma 30 here?
-    have := @epistemic_witness P M
-    sorry
+    simp [HState.eval]
+    have lemma30 := @epistemic_witness P M
+    constructor <;> intro hyp
+    -- Given equivalent History, show it from Graph:
+    · intro τ σ_equ_τ
+      sorry
+    -- Given some Graph, show it from History:
+    · intro r r_in
+      specialize @lemma30 (GState.afterV { S := S, R := [S.fst], inc := inc} ⟨σ, h⟩) (by simp)
+        S ⟨σ,h⟩ (by simp; sorry) r (by simp; exact (List.mem_attachWith (fun x a => a) r).mp r_in)
+      rcases lemma30 with ⟨τ, def_r, σ_equ_τ⟩
+      specialize hyp τ σ_equ_τ
+      rw [← @IH _ _ (by simp)] at hyp
+      -- need `afterV_S` and `afterV_κ` simp-lemmas?
+      sorry
 
 /-- The two semantics have the same validities on reachable graphs. -/
 theorem same_validity : ∀ φ : @Form P, φ.historyValid ↔ φ.graphReachableValid := by

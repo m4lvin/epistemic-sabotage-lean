@@ -87,9 +87,17 @@ def History.isExectuable {M : @PreModel P} (S : State M) (σ : @History M.N) : B
   (S.after σ).isSome
 
 @[simp]
-theorem History.nil_isExectuable {M : @PreModel P} (S : State M) :
+theorem History.isExectuable_nil {M : @PreModel P} (S : State M) :
     History.isExectuable S [] = true := by
   simp [History.isExectuable, State.after]
+
+theorem History.isExectuable_cons {M : @PreModel P} (S : State M) a rest :
+    (History.isExectuable S (a :: rest) = true)
+    ↔
+    (   (History.isExectuable S rest = true)
+      ∧ ((S.after rest) >>= fun T => (T.apply a)).isSome ) := by
+  simp [History.isExectuable, State.after]
+  apply Option.isSome_of_isSome_bind
 
 theorem History.pre {M} {S: @State P M} {a : @Action M.N} {σ : @History M.N}
     (h : History.isExectuable S (a :: σ) = true) :
