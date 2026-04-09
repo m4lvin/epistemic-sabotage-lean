@@ -124,7 +124,22 @@ theorem GState.afterV_def_then_eq_some {M : @PreModel P} {G : @GState P M} {S : 
   grind [afterV]
 
 @[grind .]
-theorem afterV_cons {G : GState M} h :
+theorem afterV_apply_eq_afterV_cons {G : GState M} h :
+    (G.afterV ⟨rest, History.pre h⟩).apply a = some (G.afterV ⟨a :: rest, h⟩)  := by
+  conv => right; unfold GState.afterV; simp
+  split
+  next G' heq =>
+    rcases G' with ⟨S', κ', inc'⟩
+    simp only [GState.after, Option.bind_eq_bind] at heq
+    unfold GState.afterV
+    have := @GState.apply_some_then_State_apply_some _ M a
+    grind
+  · exfalso
+    have := @GState.after_isSome_of_ValidHist _ M G ⟨a :: rest, h⟩
+    grind
+
+@[grind .]
+theorem afterV_S_apply_eq_afterV_cons_S {G : GState M} h :
     (G.afterV ⟨rest, History.pre h⟩).S.apply a = some (G.afterV ⟨a :: rest, h⟩).S  := by
   conv => right; unfold GState.afterV; simp
   split

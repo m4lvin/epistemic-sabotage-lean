@@ -19,8 +19,7 @@ theorem reach_same_loc {M : @PreModel P} {S : State M} inc {σ h} :
   · simp
   case cons a rest IH =>
     specialize @IH (History.pre h)
-    -- easy but needs case distinction if move happens?
-    sorry
+    grind
 
 /-- Lemma 30: For every reachable graph state witnessed by (S₀,σ) and
 for any relation in the κ set the agent then considers possible, there
@@ -50,35 +49,41 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [
     constructor
     -- Graph to History:
     · rintro ⟨x, y, G', def_G', G'_φ⟩
-      have isEx : History.isExectuable S (Action.move x y :: σ) = true := by
-        rw [History.isExectuable_cons]
-        simp_all
+      have isEx : History.isExectuable S (.move x y :: σ) = true := by
+        rw [History.isExectuable_cons, @Option.isSome_iff_exists]
         have := @GState.apply_some_then_State_apply_some P M (.move x y) _ _ def_G'
-        rw [@Option.isSome_iff_exists]
-        refine ⟨G'.S, ?_⟩
-        rw [@Option.bind_eq_some_iff]
-        refine ⟨(GState.afterV { S := S, R := [S.fst], inc := inc } ⟨σ, h⟩).S, ?_⟩
-        simp_all
+        simp_all only [Option.bind_eq_bind, true_and]
+        grind [@Option.bind_eq_some_iff]
       specialize @IH (.move x y :: σ) isEx trivial
       refine ⟨x, y, isEx, ?_⟩
-      rw [← IH]; clear IH
-      have : GState.afterV ⟨S, [S.1], by simp⟩ ⟨Action.move x y :: σ, by grind⟩ = G' := by
-        -- need afterV_cons lemma?
-        sorry
-      rw [this]
+      have : GState.afterV ⟨S, [S.1], by simp⟩ ⟨.move x y :: σ, by grind⟩ = G' := by grind
+      rw [← IH, this]
       exact G'_φ
     -- History to Graph:
     · rintro ⟨x, y, h', _φ⟩
       refine ⟨x, y, ?_⟩
       specialize @IH (.move x y :: σ) h' trivial
-      refine ⟨GState.afterV ⟨S, [S.1], inc⟩ ⟨_, h'⟩, ?_, ?_⟩
-      · clear IH
-        -- need same afterV_cons lemma?
-        sorry
-      · rw [IH]
-        exact _φ
-  case del φ IH =>
-    sorry
+      refine ⟨GState.afterV ⟨S, [S.1], inc⟩ ⟨_, h'⟩, ?_, ?_⟩ <;> grind
+  case del φ IH => -- COPY PASTA from `move` case
+    simp_all [GState.eval, HState.eval]
+    constructor
+    -- Graph to History:
+    · rintro ⟨x, y, G', def_G', G'_φ⟩
+      have isEx : History.isExectuable S (.del x y :: σ) = true := by
+        rw [History.isExectuable_cons, @Option.isSome_iff_exists]
+        simp_all only [Option.bind_eq_bind, true_and]
+        have := @GState.apply_some_then_State_apply_some P M (.del x y) _ _ def_G'
+        grind [@Option.bind_eq_some_iff]
+      specialize @IH (.del x y :: σ) isEx trivial
+      refine ⟨x, y, isEx, ?_⟩
+      have : GState.afterV ⟨S, [S.1], by simp⟩ ⟨.del x y :: σ, by grind⟩ = G' := by grind
+      rw [← IH, this]
+      exact G'_φ
+    -- History to Graph:
+    · rintro ⟨x, y, h', _φ⟩
+      refine ⟨x, y, ?_⟩
+      specialize @IH (.del x y :: σ) h' trivial
+      refine ⟨GState.afterV ⟨S, [S.1], inc⟩ ⟨_, h'⟩, ?_, ?_⟩ <;> grind
   case K φ IH =>
     simp [HState.eval]
     have lemma30 := @epistemic_witness P M
@@ -93,7 +98,9 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [
       rcases lemma30 with ⟨τ, def_r, σ_equ_τ⟩
       specialize hyp τ σ_equ_τ
       rw [← @IH _ _ (by simp)] at hyp
-      -- need `afterV_S` and `afterV_κ` simp-lemmas?
+      clear IH
+      -- need `afterV_S` (done) and `afterV_κ` (not yet there) simp-lemmas?
+      rw [afterV_S_eq_after_get]
       sorry
 
 /-- The two semantics have the same validities on reachable graphs. -/

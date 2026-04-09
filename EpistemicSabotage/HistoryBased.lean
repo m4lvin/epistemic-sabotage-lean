@@ -15,6 +15,7 @@ structure HState M where
   isExec : σ.isExectuable S₀
 
 /-- The current `State` after the history is executed. -/
+@[grind .]
 def now {M : @PreModel P} : HState M → State M
   | ⟨S, σ, h⟩ => match _ : (S.after σ) with
     | none => by exfalso; simp_all [History.isExectuable]
