@@ -8,16 +8,17 @@ variable {P : Type}
 -- Not definable in general, need GState.isReachable
 -- Then probably still tricky to actually compute.
 
-def HState.to_GState (H : HState M) : GState M :=
+def HState.to_GState {M : @PreModel P} (H : HState M) : GState M :=
   ⟨ now H
   , (equiv_all ⟨H.2,H.3⟩).map (fun τ => (now ⟨H.1,τ.1,τ.2⟩).1)
   , by simp; refine ⟨⟨H.2,H.3⟩, by simp [← equiv_all_spec], by simp⟩ ⟩
 
-theorem reach_same_loc :
+theorem reach_same_loc {M : @PreModel P} {S : State M} inc {σ h} :
     (GState.afterV ⟨S, [S.1], inc⟩ ⟨σ, h⟩).1.2 = (now ⟨S,σ,h⟩).2 := by
   induction σ
   · simp
-  case cons =>
+  case cons a rest IH =>
+    specialize @IH (History.pre h)
     -- easy but needs case distinction if move happens?
     sorry
 
@@ -58,8 +59,6 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [
         rw [@Option.bind_eq_some_iff]
         refine ⟨(GState.afterV { S := S, R := [S.fst], inc := inc } ⟨σ, h⟩).S, ?_⟩
         simp_all
-        -- TODO: easy afterV_S lemma(s) ?
-        sorry
       specialize @IH (.move x y :: σ) isEx trivial
       refine ⟨x, y, isEx, ?_⟩
       rw [← IH]; clear IH

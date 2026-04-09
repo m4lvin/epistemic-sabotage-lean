@@ -87,12 +87,12 @@ def pS₀ : State pModel := ⟨pRel, (0 : Fin 4)⟩
 
 -- Now consider these two histories: (Note that we list histories backwards in Lean).
 -- They lead to the same `State`:
-#eval pS₀.after [ .del 2 3, .move 0 1, .del 1 2 ]
-#eval pS₀.after [ .del 1 2, .move 0 1, .del 2 3 ]
+#eval pS₀.after [ .del 2 3, .move 0 1, .del 1 2 ] -- some ([(0,1)], 1)
+#eval pS₀.after [ .del 1 2, .move 0 1, .del 2 3 ] -- some ([(0,1)], 1)
 
 -- But after the second action (move 0 1) traveller sees different edges:
-#eval ({ S₀ := pS₀, σ := [.move 0 1, .del 1 2], isExec := by decide } : HState _).see
-#eval ({ S₀ := pS₀, σ := [.move 0 1, .del 2 3], isExec := by decide } : HState _).see
+#eval HState.see (⟨pS₀, [.move 0 1, .del 1 2], by decide⟩) -- [(0, 1)]
+#eval HState.see (⟨pS₀, [.move 0 1, .del 2 3], by decide⟩) -- [(0,1), (1,2)]
 
 -- And thus also the histories are not equivalent:
 example : ¬ @equiv _ _ pS₀

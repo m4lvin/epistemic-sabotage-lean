@@ -83,6 +83,10 @@ def State.after {M : @PreModel P} : State M → @History M.N → Option (State M
   | S, [] => .some S
   | S, (a :: rest) => after S rest >>= fun T => T.apply a
 
+@[simp]
+theorem State.after_nil : State.after S [] = some S := by
+  simp [State.after]
+
 def History.isExectuable {M : @PreModel P} (S : State M) (σ : @History M.N) : Bool :=
   (S.after σ).isSome
 
