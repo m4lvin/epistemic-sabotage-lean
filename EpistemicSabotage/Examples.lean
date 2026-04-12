@@ -62,8 +62,8 @@ example : see (myS₀.toGState.afterV ⟨[.del 1 2], by decide⟩).S
 -- But traveller should NOT know this.
 
 -- Inspecting the `R` values:
-#eval! (myS₀.toGState.afterV ⟨[.del 1 2], by decide⟩).R
-#eval! (myS₀.toGState.afterV ⟨[.del 2 2], by decide⟩).R
+#eval! (myS₀.toGState.afterV ⟨[.del 1 2], by decide⟩).κ
+#eval! (myS₀.toGState.afterV ⟨[.del 2 2], by decide⟩).κ
 -- This helped to pin down what was wrong in the definition of GState.apply :-)
 
 

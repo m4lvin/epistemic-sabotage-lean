@@ -32,15 +32,15 @@ theorem afterV_components :
   =
   { S := ( ( GState.afterV ⟨S, [S.1], inc⟩ τ).S.1
          , ( GState.afterV ⟨S, [S.1], inc⟩ τ).S.2 )
-  , R := ( GState.afterV ⟨S, [S.1], inc⟩ τ).R
+  , κ := ( GState.afterV ⟨S, [S.1], inc⟩ τ).κ
   , inc := ( GState.afterV ⟨S, [S.1], inc⟩ τ).inc } := by
   rfl
 
 /-- Lemma "equivalent_history_only_if_same_k"
 After equivalent histories we have the same κ. -/
 theorem equiv_then_same_rels {S : State M} inc {σ τ : S.ValidHist} :
-    equiv σ τ →   (GState.afterV ⟨S, [S.1], inc⟩ σ).R
-                = (GState.afterV ⟨S, [S.1], inc⟩ τ).R := by
+    equiv σ τ →   (GState.afterV ⟨S, [S.1], inc⟩ σ).κ
+                = (GState.afterV ⟨S, [S.1], inc⟩ τ).κ := by
   -- NOTE: also here list equality might be too strong?
   intro equ
   rcases σ with ⟨σ,h⟩
@@ -57,10 +57,10 @@ there is an equivalent history leading to the same relation. -/
 theorem epistemic_witness {M : @PreModel P} {G : GState M} :
   G.isReachable →
     ∀ S₀ (σ : S₀.ValidHist), now ⟨S₀, σ.1, σ.2⟩ = G.S →
-      ∀ r ∈ G.R, ∃ (τ : S₀.ValidHist), (now ⟨S₀, τ.1, τ.2⟩).1 = r -- List equality maybe too strong?
+      ∀ r ∈ G.κ, ∃ (τ : S₀.ValidHist), (now ⟨S₀, τ.1, τ.2⟩).1 = r -- List equality maybe too strong?
                                         ∧ equiv σ τ := by
   intro reachG S₀ σ now_def
-  intro r r_in
+  intro R R_in
   -- TODO: induction on (length of) σ.1 ??
   sorry
 
@@ -123,12 +123,12 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [
       sorry
     -- Given some Graph, show it from History:
     · unfold GState.eval
-      intro r r_in -- Take any relation considered possible
+      intro R R_in -- Take any relation considered possible
       -- Now apply the lemma ...
       specialize @lemma30
         (GState.afterV ⟨S, [S.fst], inc⟩ ⟨σ, h⟩) (by simp)
-        S ⟨σ,h⟩ (by grind) r
-        (by simp; exact (List.mem_attachWith (fun x a => a) r).mp r_in)
+        S ⟨σ,h⟩ (by grind) R
+        (by simp; exact (List.mem_attachWith (fun x a => a) R).mp R_in)
       rcases lemma30 with ⟨τ, def_r, σ_equ_τ⟩ -- ... to get a τ ...
       specialize hyp τ σ_equ_τ -- ... to which we can apply the assumption ...
       rw [← @IH _ _ (by simp)] at hyp -- ... and the `IH`, so hyp now says GState.eval
