@@ -1,3 +1,6 @@
+import Mathlib.Tactic.Convert
+import Mathlib.Tactic.DepRewrite
+
 import EpistemicSabotage.HistoryBased
 import EpistemicSabotage.GraphBased
 
@@ -26,19 +29,20 @@ theorem afterV_S_eq_now S₀ h inc :
     (GState.afterV ⟨S₀, [S₀.1], inc⟩ ⟨σ, h⟩).S = now ⟨S₀, σ, h⟩ := by
   grind
 
--- unused?
-theorem afterV_components :
-  (GState.afterV ⟨S, [S.1], inc⟩ τ)
-  =
-  { S := ( ( GState.afterV ⟨S, [S.1], inc⟩ τ).S.1
-         , ( GState.afterV ⟨S, [S.1], inc⟩ τ).S.2 )
-  , κ := ( GState.afterV ⟨S, [S.1], inc⟩ τ).κ
-  , inc := ( GState.afterV ⟨S, [S.1], inc⟩ τ).inc } := by
-  rfl
+/-- AfterV equivalent histories we have the same location. -/
+theorem equiv_then_afterV_same_loc {S : State M} {inc} {σ τ : S.ValidHist} :
+    equiv σ τ →   (GState.afterV ⟨S, [S.1], inc⟩ σ).S.2
+                = (GState.afterV ⟨S, [S.1], inc⟩ τ).S.2 := by
+  intro equ
+  rcases σ with ⟨σ,h⟩
+  rcases τ with ⟨τ,h'⟩
+  rw [afterV_S_eq_now]
+  rw [afterV_S_eq_now]
+  apply equiv_then_same_loc equ
 
 /-- Lemma "equivalent_history_only_if_same_k"
 After equivalent histories we have the same κ. -/
-theorem equiv_then_same_rels {S : State M} inc {σ τ : S.ValidHist} :
+theorem equiv_then_same_rels {S : State M} {inc} {σ τ : S.ValidHist} :
     equiv σ τ →   (GState.afterV ⟨S, [S.1], inc⟩ σ).κ
                 = (GState.afterV ⟨S, [S.1], inc⟩ τ).κ := by
   -- NOTE: also here list equality might be too strong?
@@ -59,8 +63,7 @@ theorem epistemic_witness {M : @PreModel P} {G : GState M} :
     ∀ S₀ (σ : S₀.ValidHist), now ⟨S₀, σ.1, σ.2⟩ = G.S →
       ∀ r ∈ G.κ, ∃ (τ : S₀.ValidHist), (now ⟨S₀, τ.1, τ.2⟩).1 = r -- List equality maybe too strong?
                                         ∧ equiv σ τ := by
-  intro reachG S₀ σ now_def
-  intro R R_in
+  intro reachG S₀ σ now_def R R_in
   -- TODO: induction on (length of) σ.1 ??
   sorry
 
@@ -84,7 +87,7 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [
         have := @GState.apply_some_then_State_apply_some P M (.move x y) _ _ def_G'
         simp_all only [Option.bind_eq_bind, true_and]
         grind [@Option.bind_eq_some_iff]
-      specialize @IH (.move x y :: σ) isEx trivial
+      specialize @IH (.move x y :: σ) isEx
       refine ⟨x, y, isEx, ?_⟩
       have : GState.afterV ⟨S, [S.1], by simp⟩ ⟨.move x y :: σ, by grind⟩ = G' := by grind
       rw [← IH, this]
@@ -92,7 +95,7 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [
     -- History to Graph:
     · rintro ⟨x, y, h', _φ⟩
       refine ⟨x, y, ?_⟩
-      specialize @IH (.move x y :: σ) h' trivial
+      specialize @IH (.move x y :: σ) h'
       refine ⟨GState.afterV ⟨S, [S.1], inc⟩ ⟨_, h'⟩, ?_, ?_⟩ <;> grind
   case del φ IH => -- COPY PASTA from `move` case
     simp_all [GState.eval, HState.eval]
@@ -104,7 +107,7 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [
         simp_all only [Option.bind_eq_bind, true_and]
         have := @GState.apply_some_then_State_apply_some P M (.del x y) _ _ def_G'
         grind [@Option.bind_eq_some_iff]
-      specialize @IH (.del x y :: σ) isEx trivial
+      specialize @IH (.del x y :: σ) isEx
       refine ⟨x, y, isEx, ?_⟩
       have : GState.afterV ⟨S, [S.1], by simp⟩ ⟨.del x y :: σ, by grind⟩ = G' := by grind
       rw [← IH, this]
@@ -112,7 +115,7 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [
     -- History to Graph:
     · rintro ⟨x, y, h', _φ⟩
       refine ⟨x, y, ?_⟩
-      specialize @IH (.del x y :: σ) h' trivial
+      specialize @IH (.del x y :: σ) h'
       refine ⟨GState.afterV ⟨S, [S.1], inc⟩ ⟨_, h'⟩, ?_, ?_⟩ <;> grind
   case K φ IH =>
     simp [HState.eval]
@@ -134,19 +137,20 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [
       rw [← @IH _ _ (by simp)] at hyp -- ... and the `IH`, so hyp now says GState.eval
       clear IH
       simp_all
-      have same_rels := @equiv_then_same_rels P M S inc ⟨σ,h⟩ τ σ_equ_τ
-      -- rw [same_rels] -- motive not type correct, want to use `rw!` here
-      -- rw [← def_r] -- motive not type correct
-      -- rw [afterV_S_eq_now]
-      -- rw [afterV_components] at hyp -- useful?
-      sorry
+      rw! [← def_r] -- needs dependent rewrite, otherwise motive not type correct
+      convert hyp using 2
+      · rw [equiv_then_afterV_same_loc σ_equ_τ]
+        rw [afterV_S_eq_now]
+        rcases τ with ⟨τ,h'⟩
+        rw [@afterV_S_eq_now]
+        rfl
+      · apply @equiv_then_same_rels P M S inc ⟨σ,h⟩ τ σ_equ_τ
 
 /-- The two semantics have the same validities on reachable graphs. -/
 theorem same_validity : ∀ φ : @Form P, φ.historyValid ↔ φ.graphReachableValid := by
   intro φ
   constructor
-  · intro hval
-    intro M G reachG
+  · intro hval M G reachG
     rcases reachG with ⟨S, σ, def_G⟩
     have h : History.isExectuable S σ := by
       have := @GState.after_some_then_State_after_some P M σ _ _ def_G
@@ -157,8 +161,7 @@ theorem same_validity : ∀ φ : @Form P, φ.historyValid ↔ φ.graphReachableV
     rw [← this] at hval
     rw [← GState.afterV_def_of_eq_some def_G h]
     exact hval
-  · intro gval
-    intro M H
+  · intro gval M H
     rcases H with ⟨S0, σ, h⟩
     specialize gval M
     have := @agreement _ M S0 σ h (by simp) φ

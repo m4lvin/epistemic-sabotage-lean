@@ -109,6 +109,20 @@ theorem equiv_nil : equiv ⟨[], h⟩ τ ↔ τ = ⟨[],h⟩ := by
   unfold equiv
   grind
 
+-- NOTE / IDEA: refactor `HState` and `now` to avoid unpacking σ into ⟨σ,h⟩ ?
+
+/-- After equivalent histories we have the same location. -/
+theorem equiv_then_same_loc {S : State M} {σ τ : History} {h h'} :
+    equiv ⟨σ,h⟩ ⟨τ,h'⟩ → (now ⟨S, σ, h⟩).2 = (now ⟨S, τ, h'⟩).2 := by
+  intro equ
+  induction σ
+  · simp_all
+    cases equ
+    simp_all
+  case cons a rest IH =>
+    -- specialize IH
+    sorry
+
 -- TODO equiv implies same type ?
 
 /-! ## Semantics -/
