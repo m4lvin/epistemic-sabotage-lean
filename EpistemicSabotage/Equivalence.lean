@@ -47,11 +47,13 @@ theorem equiv_then_same_rels {S : State M} {inc} {σ τ : S.ValidHist} :
                 = (GState.afterV ⟨S, [S.1], inc⟩ τ).κ := by
   -- NOTE: also here list equality might be too strong?
   intro equ
-  rcases σ with ⟨σ,h⟩
+  rcases σ with ⟨σ,hσ⟩
+  rcases τ with ⟨τ,hτ⟩
   induction σ
   · simp_all
-  case cons a rest IH =>
-    specialize IH (History.pre h)
+  case cons a σ' IH =>
+    -- show that τ is also
+    specialize IH (History.pre hσ)
     sorry
 
 /-- Lemma "k_modifier".
@@ -119,20 +121,29 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [
       refine ⟨GState.afterV ⟨S, [S.1], inc⟩ ⟨_, h'⟩, ?_, ?_⟩ <;> grind
   case K φ IH =>
     simp [HState.eval]
-    have lemma30 := @epistemic_witness P M
     constructor <;> intro hyp
     -- Given equivalent History, show it from Graph:
     · intro τ σ_equ_τ
-      sorry
+      have by_lemma := @equiv_then_same_rels _ _ _ inc _ _ σ_equ_τ
+      specialize @IH τ.1 τ.2 (by simp)
+      rw [← IH]
+      unfold GState.eval at hyp
+      specialize hyp ⟨(GState.afterV ⟨S, [S.1], inc⟩ ⟨τ.1, τ.2⟩).S.1, ?_⟩ (by simp)
+      · rw [by_lemma]; exact (GState.afterV ⟨S, [S.1], inc⟩ τ).inc
+      convert hyp using 2
+      · -- same S (by choice and because σ and τ reach same location)
+        rw [equiv_then_afterV_same_loc σ_equ_τ]; rfl
+      · -- same κ
+        rw [by_lemma]; rfl
     -- Given some Graph, show it from History:
     · unfold GState.eval
       intro R R_in -- Take any relation considered possible
       -- Now apply the lemma ...
-      specialize @lemma30
+      have by_lemma := @epistemic_witness P M
         (GState.afterV ⟨S, [S.fst], inc⟩ ⟨σ, h⟩) (by simp)
         S ⟨σ,h⟩ (by grind) R
         (by simp; exact (List.mem_attachWith (fun x a => a) R).mp R_in)
-      rcases lemma30 with ⟨τ, def_r, σ_equ_τ⟩ -- ... to get a τ ...
+      rcases by_lemma with ⟨τ, def_r, σ_equ_τ⟩ -- ... to get a τ ...
       specialize hyp τ σ_equ_τ -- ... to which we can apply the assumption ...
       rw [← @IH _ _ (by simp)] at hyp -- ... and the `IH`, so hyp now says GState.eval
       clear IH
