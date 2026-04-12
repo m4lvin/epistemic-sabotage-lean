@@ -21,9 +21,39 @@ theorem reach_same_loc {M : @PreModel P} {S : State M} inc {σ h} :
     specialize @IH (History.pre h)
     grind
 
-/-- Lemma 30: For every reachable graph state witnessed by (S₀,σ) and
-for any relation in the κ set the agent then considers possible, there
-must exist an equivalent history leading to the same relation. -/
+@[grind .]
+theorem afterV_S_eq_now S₀ h inc :
+    (GState.afterV ⟨S₀, [S₀.1], inc⟩ ⟨σ, h⟩).S = now ⟨S₀, σ, h⟩ := by
+  grind
+
+-- unused?
+theorem afterV_components :
+  (GState.afterV ⟨S, [S.1], inc⟩ τ)
+  =
+  { S := ( ( GState.afterV ⟨S, [S.1], inc⟩ τ).S.1
+         , ( GState.afterV ⟨S, [S.1], inc⟩ τ).S.2 )
+  , R := ( GState.afterV ⟨S, [S.1], inc⟩ τ).R
+  , inc := ( GState.afterV ⟨S, [S.1], inc⟩ τ).inc } := by
+  rfl
+
+/-- Lemma "equivalent_history_only_if_same_k"
+After equivalent histories we have the same κ. -/
+theorem equiv_then_same_rels {S : State M} inc {σ τ : S.ValidHist} :
+    equiv σ τ →   (GState.afterV ⟨S, [S.1], inc⟩ σ).R
+                = (GState.afterV ⟨S, [S.1], inc⟩ τ).R := by
+  -- NOTE: also here list equality might be too strong?
+  intro equ
+  rcases σ with ⟨σ,h⟩
+  induction σ
+  · simp_all
+  case cons a rest IH =>
+    specialize IH (History.pre h)
+    sorry
+
+/-- Lemma "k_modifier".
+For every reachable graph state witnessed by (S₀,σ) and
+for any relation in the κ set the agent then considers possible,
+there is an equivalent history leading to the same relation. -/
 theorem epistemic_witness {M : @PreModel P} {G : GState M} :
   G.isReachable →
     ∀ S₀ (σ : S₀.ValidHist), now ⟨S₀, σ.1, σ.2⟩ = G.S →
@@ -34,7 +64,7 @@ theorem epistemic_witness {M : @PreModel P} {G : GState M} :
   -- TODO: induction on (length of) σ.1 ??
   sorry
 
-/-- Lemma 31 -/
+/-- Lemma "hist_iff_reach_graph" -/
 theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [S.1]} {φ} :
     GState.eval (GState.afterV ⟨S, [S.1], inc⟩ ⟨σ, h⟩) φ
     ↔
@@ -92,15 +122,23 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [
     · intro τ σ_equ_τ
       sorry
     -- Given some Graph, show it from History:
-    · intro r r_in
-      specialize @lemma30 (GState.afterV { S := S, R := [S.fst], inc := inc} ⟨σ, h⟩) (by simp)
-        S ⟨σ,h⟩ (by simp; sorry) r (by simp; exact (List.mem_attachWith (fun x a => a) r).mp r_in)
-      rcases lemma30 with ⟨τ, def_r, σ_equ_τ⟩
-      specialize hyp τ σ_equ_τ
-      rw [← @IH _ _ (by simp)] at hyp
+    · unfold GState.eval
+      intro r r_in -- Take any relation considered possible
+      -- Now apply the lemma ...
+      specialize @lemma30
+        (GState.afterV ⟨S, [S.fst], inc⟩ ⟨σ, h⟩) (by simp)
+        S ⟨σ,h⟩ (by grind) r
+        (by simp; exact (List.mem_attachWith (fun x a => a) r).mp r_in)
+      rcases lemma30 with ⟨τ, def_r, σ_equ_τ⟩ -- ... to get a τ ...
+      specialize hyp τ σ_equ_τ -- ... to which we can apply the assumption ...
+      rw [← @IH _ _ (by simp)] at hyp -- ... and the `IH`, so hyp now says GState.eval
       clear IH
-      -- need `afterV_S` (done) and `afterV_κ` (not yet there) simp-lemmas?
-      rw [afterV_S_eq_after_get]
+      simp_all
+      have same_rels := @equiv_then_same_rels P M S inc ⟨σ,h⟩ τ σ_equ_τ
+      -- rw [same_rels] -- motive not type correct, want to use `rw!` here
+      -- rw [← def_r] -- motive not type correct
+      -- rw [afterV_S_eq_now]
+      -- rw [afterV_components] at hyp -- useful?
       sorry
 
 /-- The two semantics have the same validities on reachable graphs. -/

@@ -103,6 +103,12 @@ termination_by σ.val.length
 theorem equiv_Equivalence {M : @PreModel P} {S₀ : State M} : Equivalence (@equiv P M S₀) := by
   refine ⟨equiv_refl, equiv_symm, equiv_trans⟩
 
+@[simp]
+theorem equiv_nil : equiv ⟨[], h⟩ τ ↔ τ = ⟨[],h⟩ := by
+  rcases τ with ⟨τ, ht⟩
+  unfold equiv
+  grind
+
 -- TODO equiv implies same type ?
 
 /-! ## Semantics -/
@@ -182,8 +188,7 @@ theorem equiv_all_spec {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHis
   case nil.nil =>
     simp [equiv_all]
   case nil.cons =>
-    simp [equiv, equiv_all]
-    grind
+    simp [equiv_all]
   case cons.nil a rest =>
     cases a <;> simp [equiv, equiv_all] <;> grind
   case cons.cons m1 σ m2 τ =>
