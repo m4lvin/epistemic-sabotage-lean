@@ -95,7 +95,7 @@ theorem GState.after_isSome_iff_State_after_isSome {M : @PreModel P} {G : GState
 theorem GState.after_isSome_of_ValidHist {M : @PreModel P} (G : GState M)
     (σ : @State.ValidHist P M G.S) : (GState.after G σ.val).isSome := by
   rcases σ with ⟨σ,h⟩
-  unfold History.isExectuable at h
+  unfold History.isExecutable at h
   rw [@after_isSome_iff_State_after_isSome]
   exact h
 

@@ -1,3 +1,4 @@
+import Mathlib.Tactic.Convert
 import EpistemicSabotage.Basic
 import EpistemicSabotage.Decidable
 
@@ -12,17 +13,27 @@ variable {P : Type}
 structure HState M where
   S₀ : @State P M
   σ : @History M.N
-  isExec : σ.isExectuable S₀
+  isExec : σ.isExecutable S₀
 
 /-- The current `State` after the history is executed. -/
 @[grind .]
 def now {M : @PreModel P} : HState M → State M
   | ⟨S, σ, h⟩ => match _ : (S.after σ) with
-    | none => by exfalso; simp_all [History.isExectuable]
+    | none => by exfalso; simp_all [History.isExecutable]
     | some p => p
 
 @[simp]
 theorem now_nil : now ⟨S, [], h⟩ = S := by simp [now, State.after]
+
+theorem now_cons :
+    now ⟨S, a ::rest, h⟩ = ((now ⟨S, rest, History.pre h⟩).apply a).get h' := by
+  conv => left; unfold now
+  simp
+  split
+  · grind
+  unfold State.after at *
+  simp_all
+  grind
 
 /-- The still remaining edges. -/
 def HState.links {M : @PreModel P} : @HState P M → @Relation M.N := Prod.fst ∘ now
@@ -63,18 +74,18 @@ theorem equiv_refl {M : @PreModel P} {S₀ : State M} (σ : S₀.ValidHist) :
     cases m <;> simp [equiv] <;> apply IH
 
 @[simp]
-theorem equiv_refl_ext {M : @PreModel P} {S₀ : State M} (σ) {h h' : History.isExectuable S₀ σ} :
+theorem equiv_refl_ext {M : @PreModel P} {S₀ : State M} (σ) {h h' : History.isExecutable S₀ σ} :
     equiv ⟨σ,h⟩ ⟨σ,h'⟩ := by
   induction σ
   · simp
   case cons m σ IH =>
-    cases m <;> simp <;> apply IH
+    cases m <;> simp
 
 theorem equiv_symm {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHist} :
     equiv σ τ → equiv τ σ := by
   rcases σ with ⟨σ, σ_isExec⟩
   rcases τ with ⟨τ, τ_isExec⟩
-  cases σ <;> cases τ <;> try (simp [equiv]; done)
+  cases σ <;> cases τ <;> try simp [equiv]
   case cons.cons m1 σ m2 τ =>
   cases m1 <;> cases m2 <;> try simp [equiv]
   all_goals
@@ -88,7 +99,7 @@ theorem equiv_trans {M : @PreModel P} {S₀ : State M} {ρ σ τ : S₀.ValidHis
   rcases ρ with ⟨ρ, ρ_isExec⟩
   rcases σ with ⟨σ, σ_isExec⟩
   rcases τ with ⟨τ, τ_isExec⟩
-  cases ρ <;> cases σ <;> cases τ <;> try (simp [equiv]; done)
+  cases ρ <;> cases σ <;> cases τ <;> try simp [equiv]
   case cons.cons.cons r ρ s σ t τ =>
   cases r <;> cases s <;> cases t <;> simp [equiv]
   · intro rs_equ_before eqx eqy st_see_eq st_equ_before eqx2 eqy2
@@ -112,16 +123,31 @@ theorem equiv_nil : equiv ⟨[], h⟩ τ ↔ τ = ⟨[],h⟩ := by
 -- NOTE / IDEA: refactor `HState` and `now` to avoid unpacking σ into ⟨σ,h⟩ ?
 
 /-- After equivalent histories we have the same location. -/
-theorem equiv_then_same_loc {S : State M} {σ τ : History} {h h'} :
+theorem equiv_then_same_loc {S : State M} {σ h τ h'} :
     equiv ⟨σ,h⟩ ⟨τ,h'⟩ → (now ⟨S, σ, h⟩).2 = (now ⟨S, τ, h'⟩).2 := by
   intro equ
-  induction σ
-  · simp_all
-    cases equ
-    simp_all
+  induction σ generalizing τ h'
+  case nil =>
+    simp_all only [equiv_nil, now_nil]; cases equ; simp_all
   case cons a rest IH =>
-    -- specialize IH
-    sorry
+    cases τ
+    · exfalso
+      have := equiv_symm equ
+      simp at this
+      grind
+    case cons b rest' =>
+      specialize @IH (History.pre h) rest' (History.pre h') ?_
+      · unfold equiv at equ
+        cases a <;> cases b <;> grind
+      rw [now_cons]
+      · rw [now_cons]
+        · cases a <;> cases b <;> simp [equiv] at equ <;> simp [State.apply] <;> grind
+        · unfold History.isExecutable State.after at h'
+          convert h'
+          grind
+      · unfold History.isExecutable State.after at h
+        convert h
+        grind
 
 -- TODO equiv implies same type ?
 
@@ -172,7 +198,7 @@ def equiv_all {M : @PreModel P} {S₀ : State M} : S₀.ValidHist → List S₀.
   | ⟨[], h⟩ => [⟨[], h⟩]
   | ⟨.move x y :: σ, h1⟩ =>
       (equiv_all ⟨σ, pre h1⟩).attach.flatMap (fun τ =>
-        if h : isExectuable S₀ (Action.move x y :: τ.val.val)
+        if h : History.isExecutable S₀ (Action.move x y :: τ.val.val)
         then
           if (HState.see ⟨S₀, .move x y :: σ, h1⟩ = HState.see ⟨S₀, .move x y :: τ.val.val, h⟩)
           then [ ⟨.move x y :: τ.val.val, h⟩ ]
@@ -182,7 +208,7 @@ def equiv_all {M : @PreModel P} {S₀ : State M} : S₀.ValidHist → List S₀.
       (equiv_all ⟨σ, pre h1⟩).attach.flatMap (fun τ =>
         M.all.flatMap (fun x' =>
           M.all.flatMap (fun y' =>
-            if h2 : isExectuable S₀ (Action.del x' y' :: τ.val.val)
+            if h2 : History.isExecutable S₀ (Action.del x' y' :: τ.val.val)
             then
               if (HState.see ⟨S₀, .del x y :: σ, h1⟩ = HState.see ⟨S₀, .del x' y' :: τ.val.val, h2⟩)
               then [ ⟨.del x' y' :: τ.val.val, h2⟩ ]
@@ -254,7 +280,7 @@ instance HState.eval_dec {P M H} φ : Decidable (@HState.eval P M H φ) := by
     apply Decidable.exists_of_list_mem M.all_spec
     intro y
     simp
-    by_cases History.isExectuable H.S₀ (Action.move x y :: H.σ)
+    by_cases History.isExecutable H.S₀ (Action.move x y :: H.σ)
     · simp_all; apply eval_dec φ
     · apply isFalse; grind
   case del φ =>
@@ -264,7 +290,7 @@ instance HState.eval_dec {P M H} φ : Decidable (@HState.eval P M H φ) := by
     apply Decidable.exists_of_list_mem M.all_spec
     intro y
     simp
-    by_cases History.isExectuable H.S₀ (Action.del x y :: H.σ)
+    by_cases History.isExecutable H.S₀ (Action.del x y :: H.σ)
     · simp_all; apply eval_dec φ
     · apply isFalse; grind
   case K φ =>

@@ -82,7 +82,7 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [
     constructor
     -- Graph to History:
     · rintro ⟨x, y, G', def_G', G'_φ⟩
-      have isEx : History.isExectuable S (.move x y :: σ) = true := by
+      have isEx : History.isExecutable S (.move x y :: σ) = true := by
         rw [History.isExectuable_cons, @Option.isSome_iff_exists]
         have := @GState.apply_some_then_State_apply_some P M (.move x y) _ _ def_G'
         simp_all only [Option.bind_eq_bind, true_and]
@@ -102,7 +102,7 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [
     constructor
     -- Graph to History:
     · rintro ⟨x, y, G', def_G', G'_φ⟩
-      have isEx : History.isExectuable S (.del x y :: σ) = true := by
+      have isEx : History.isExecutable S (.del x y :: σ) = true := by
         rw [History.isExectuable_cons, @Option.isSome_iff_exists]
         simp_all only [Option.bind_eq_bind, true_and]
         have := @GState.apply_some_then_State_apply_some P M (.del x y) _ _ def_G'
@@ -152,9 +152,9 @@ theorem same_validity : ∀ φ : @Form P, φ.historyValid ↔ φ.graphReachableV
   constructor
   · intro hval M G reachG
     rcases reachG with ⟨S, σ, def_G⟩
-    have h : History.isExectuable S σ := by
+    have h : History.isExecutable S σ := by
       have := @GState.after_some_then_State_after_some P M σ _ _ def_G
-      unfold History.isExectuable
+      unfold History.isExecutable
       grind
     specialize hval M ⟨S, σ, h⟩
     have := @agreement _ M S σ h (by simp) φ

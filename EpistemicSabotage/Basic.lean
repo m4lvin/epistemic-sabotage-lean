@@ -87,29 +87,29 @@ def State.after {M : @PreModel P} : State M → @History M.N → Option (State M
 theorem State.after_nil : State.after S [] = some S := by
   simp [State.after]
 
-def History.isExectuable {M : @PreModel P} (S : State M) (σ : @History M.N) : Bool :=
+def History.isExecutable {M : @PreModel P} (S : State M) (σ : @History M.N) : Bool :=
   (S.after σ).isSome
 
 @[simp]
 theorem History.isExectuable_nil {M : @PreModel P} (S : State M) :
-    History.isExectuable S [] = true := by
-  simp [History.isExectuable, State.after]
+    History.isExecutable S [] = true := by
+  simp [History.isExecutable, State.after]
 
 theorem History.isExectuable_cons {M : @PreModel P} (S : State M) a rest :
-    (History.isExectuable S (a :: rest) = true)
+    (History.isExecutable S (a :: rest) = true)
     ↔
-    (   (History.isExectuable S rest = true)
+    (   (History.isExecutable S rest = true)
       ∧ ((S.after rest) >>= fun T => (T.apply a)).isSome ) := by
-  simp [History.isExectuable, State.after]
+  simp [History.isExecutable, State.after]
   apply Option.isSome_of_isSome_bind
 
 theorem History.pre {M} {S: @State P M} {a : @Action M.N} {σ : @History M.N}
-    (h : History.isExectuable S (a :: σ) = true) :
-    σ.isExectuable S = true := by
-  cases h : S.after σ <;> simp_all [Option.bind, History.isExectuable, State.after]
+    (h : History.isExecutable S (a :: σ) = true) :
+    σ.isExecutable S = true := by
+  cases h : S.after σ <;> simp_all [Option.bind, History.isExecutable, State.after]
 
 /-- The type of all valid (i.e. exectuable from S) histories. -/
-def State.ValidHist {M} (S : @State P M) : Type := { σ : @History M.N // σ.isExectuable S }
+def State.ValidHist {M} (S : @State P M) : Type := { σ : @History M.N // σ.isExecutable S }
 
 /-! ## Tooling -/
 
