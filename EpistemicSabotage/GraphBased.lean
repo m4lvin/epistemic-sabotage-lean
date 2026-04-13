@@ -46,6 +46,7 @@ def GState.apply {M : @PreModel P} : GState M → @Action M.N → Option (GState
             grind [List.Perm.refl]
         .some ⟨S', κ', inc'⟩
 
+@[grind .]
 theorem GState.apply_isSome_iff_State_apply {G : GState M} :
     (G.S.apply a).isSome ↔ (G.apply a).isSome := by
   rcases G with ⟨S, κ, inc⟩
@@ -61,6 +62,11 @@ Partial function because not all `History` values are executable. -/
 def GState.after {M : @PreModel P} : GState M → @History M.N → Option (GState M)
   | G, [] => .some G
   | G, (a :: rest) => GState.after G rest >>= fun G' => G'.apply a
+
+@[grind .]
+theorem GState.after_cons :
+    GState.after G (a :: rest) = (GState.after G rest) >>= (GState.apply · a) := by
+  grind [GState.after]
 
 theorem GState.after_some_then_State_after_some {G F : GState M} :
     G.after σ = some F → G.S.after σ = some F.S := by
@@ -113,11 +119,13 @@ theorem GState.afterV_nil : GState.afterV G ⟨[],h⟩ = G := by
   unfold GState.afterV
   simp [GState.after]
 
+@[grind .]
 theorem GState.afterV_def_of_eq_some {M : @PreModel P} {G : @GState P M} {S : State M} {inc σ}
     (def_G : GState.after ⟨S, [S.1], inc⟩ σ = some G) h
     : GState.afterV ⟨S, [S.1], inc⟩ ⟨σ, h⟩ = G := by
   grind [afterV]
 
+@[grind .]
 theorem GState.afterV_def_then_eq_some {M : @PreModel P} {G : @GState P M} {S : State M} {inc σ}
     h (def_G : GState.afterV ⟨S, [S.1], inc⟩ ⟨σ, h⟩ = G)
     : GState.after ⟨S, [S.1], inc⟩ σ = some G := by

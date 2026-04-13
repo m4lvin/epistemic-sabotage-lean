@@ -41,21 +41,64 @@ theorem equiv_then_afterV_same_loc {S : State M} {inc} {σ τ : S.ValidHist} :
   rw [afterV_S_eq_now]
   apply equiv_then_same_loc equ
 
+-- move ?
+theorem afterV_move_eq_get isExec :
+      (GState.afterV ⟨S, [S.1], inc⟩ ⟨.move x y :: σ', hσ⟩)
+    = (((GState.afterV ⟨S, [S.1], inc⟩ ⟨σ', History.pre hσ⟩).apply (.move x y)).get isExec) := by
+  unfold GState.afterV
+  grind
+
+open List -- for ~
+
+/-- Resulting κ after a `Action.move` step. -/
+theorem afterV_move_rels {M} {S : @State P M} {σ' : History} {x y : M.N} inc
+    (hσ : History.isExecutable S (.move x y :: σ'))
+    : let S' : State M := (GState.afterV ⟨S, [S.1], inc⟩ ⟨.move x y :: σ', hσ⟩).1
+      (GState.afterV ⟨S, [S.1], inc⟩ ⟨.move x y :: σ', hσ⟩).κ
+    = (GState.afterV ⟨S, [S.1], inc⟩ ⟨σ', History.pre hσ⟩).κ.filter
+        (fun E' => have := M.N_decEq; see S' ~ see ⟨E', S'.2⟩) := by
+  simp -- unfolding S'
+  rw [afterV_move_eq_get ?_]
+  · sorry
+  · simp [History.isExecutable, State.after] at hσ
+    rw [← GState.apply_isSome_iff_State_apply]
+    grind
+
+-- TODO
+-- /-- Resulting κ after a `Action.del` step. -/
+-- theorem afterV_del_rels
+
 /-- Lemma "equivalent_history_only_if_same_k"
 After equivalent histories we have the same κ. -/
-theorem equiv_then_same_rels {S : State M} {inc} {σ τ : S.ValidHist} :
+theorem equiv_then_same_rels {M : @PreModel P} {S : State M} {inc} {σ τ : S.ValidHist} :
     equiv σ τ →   (GState.afterV ⟨S, [S.1], inc⟩ σ).κ
                 = (GState.afterV ⟨S, [S.1], inc⟩ τ).κ := by
   -- NOTE: also here list equality might be too strong?
   intro equ
   rcases σ with ⟨σ,hσ⟩
   rcases τ with ⟨τ,hτ⟩
-  induction σ
+  induction σ generalizing τ hτ
   · simp_all
   case cons a σ' IH =>
-    -- show that τ is also
-    specialize IH (History.pre hσ)
-    sorry
+    cases τ
+    · exfalso; simp [equiv] at equ
+    case cons b τ' =>
+      specialize IH (History.pre hσ) τ' (History.pre hτ)
+      cases a <;> cases b <;> simp [equiv] at equ
+      case move.move x y x y =>
+        rcases equ with ⟨equ', same_x, same_y, same_see⟩
+        subst_eqs
+        specialize IH equ'
+        rw [afterV_move_rels inc hσ, afterV_move_rels inc hτ]
+        rw [IH]
+        ext n R -- annoying that we work with List = and not ~ here?
+        simp
+        sorry
+      case del.del =>
+      · rcases equ with ⟨equ', same_see⟩
+        specialize IH equ'
+        -- need `afterV_del_rels` lemma first
+        sorry
 
 /-- Lemma "k_modifier".
 For every reachable graph state witnessed by (S₀,σ) and
@@ -68,7 +111,17 @@ theorem epistemic_witness {M : @PreModel P} {G : GState M} :
                                         ∧ equiv σ τ := by
   intro reachG S₀ σ now_def R R_in
   -- TODO: induction on (length of) σ.1 ??
-  sorry
+  rcases σ with ⟨σ, h⟩
+  induction σ
+  · simp_all
+    rcases reachG with ⟨S₀, σ₀, def_G⟩
+    subst_eqs
+    rcases G with ⟨S, κ, inc⟩
+    simp_all
+    -- unclear here why κ must be a singleton????
+    sorry
+  case cons a rest IH =>
+    sorry
 
 /-- Lemma "hist_iff_reach_graph" -/
 theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ [S.1]} {φ} :
