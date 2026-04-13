@@ -108,6 +108,6 @@ example : ¬ @equiv _ _ pS₀
 #reduce pS₀.toGState.after [ .del 1 2, .move 0 1, .del 2 3 ]
 
 -- In particular after the third action we have *exactly the same graph state*:
-example: pS₀.toGState.after [ .del 2 3, .move 0 1, .del 1 2 ]
+example : pS₀.toGState.after [ .del 2 3, .move 0 1, .del 1 2 ]
        = pS₀.toGState.after [ .del 1 2, .move 0 1, .del 2 3 ] := by
   rfl -- including the same R (in paper now called κ)

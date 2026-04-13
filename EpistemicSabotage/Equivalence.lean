@@ -11,6 +11,7 @@ variable {P : Type}
 -- Not definable in general, need GState.isReachable
 -- Then probably still tricky to actually compute.
 
+/-- Convert a history state to a graph state. -/
 def HState.to_GState {M : @PreModel P} (H : HState M) : GState M :=
   ⟨ now H
   , (equiv_all ⟨H.2,H.3⟩).map (fun τ => (now ⟨H.1,τ.1,τ.2⟩).1)

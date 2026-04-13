@@ -11,8 +11,11 @@ variable {P : Type}
 
 /-- A *history state* is an initial `State` called `S₀` with an exectuable `History` called `σ`. -/
 structure HState M where
+  /-- The initial state. -/
   S₀ : @State P M
+  /-- The history. -/
   σ : @History M.N
+  /-- Proof that the history is executable. -/
   isExec : σ.isExecutable S₀
 
 /-- The current `State` after the history is executed. -/
@@ -41,6 +44,7 @@ def HState.links {M : @PreModel P} : @HState P M → @Relation M.N := Prod.fst �
 /-- The current location of traveller. -/
 def HState.loc {M : @PreModel P} : @HState P M → M.N := Prod.snd ∘ now
 
+/-- Edges currently visible for traveller. -/
 def HState.see {M : @PreModel P} : @HState P M → @Relation M.N
   | H@⟨S, σ, h⟩ => (now H).1.filter (fun (x,y) => have := M.N_decEq; loc ⟨S, σ, h⟩ ∈ [x, y])
 
@@ -72,14 +76,6 @@ theorem equiv_refl {M : @PreModel P} {S₀ : State M} (σ : S₀.ValidHist) :
   · simp [equiv]
   case cons m σ IH =>
     cases m <;> simp [equiv] <;> apply IH
-
-@[simp]
-theorem equiv_refl_ext {M : @PreModel P} {S₀ : State M} (σ) {h h' : History.isExecutable S₀ σ} :
-    equiv ⟨σ,h⟩ ⟨σ,h'⟩ := by
-  induction σ
-  · simp
-  case cons m σ IH =>
-    cases m <;> simp
 
 theorem equiv_symm {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHist} :
     equiv σ τ → equiv τ σ := by
@@ -173,7 +169,7 @@ theorem HState.eval_imp :
     HState.eval H (φ1 ⇒ φ2) ↔ (HState.eval H φ1 → HState.eval H φ2) := by
   simp [HState.eval, Form.imp]
 
-theorem HState.eval_delBox (S₀ : @State P M) (σ : History) h:
+theorem HState.eval_delBox (S₀ : @State P M) (σ : History) h :
     HState.eval ⟨S₀, σ, h⟩ (▪φ) ↔ ∀ x y h', HState.eval ⟨S₀, .del  x y :: σ, h'⟩ φ := by
   unfold Form.delBox
   grind [HState.eval]
