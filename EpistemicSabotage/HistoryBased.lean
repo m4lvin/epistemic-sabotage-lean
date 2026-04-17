@@ -243,12 +243,13 @@ theorem equiv_all_spec {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHis
       constructor
       · rintro ⟨τ_in, x_eq, y_eq, see_eq⟩; grind
       · rintro ⟨σ', σ'_in, bla⟩
-        sorry
-        /-
-        rintro ⟨σ', σ'_in, σ'_isExec, see_eq, hist_eq⟩
-        cases hist_eq
-        simp_all
-        -/
+        split at bla
+        · split at bla
+          · simp_all
+            cases bla
+            simp_all
+          · grind
+        · simp_all
     case del.del x1 y1 x2 y2 =>
       simp [equiv, equiv_all]
       have IH := @equiv_all_spec M S₀ ⟨σ, History.pre σ_isExec⟩ ⟨τ, History.pre τ_isExec⟩
@@ -256,17 +257,18 @@ theorem equiv_all_spec {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHis
       clear IH
       constructor
       · rintro ⟨τ_in, see_eq⟩
-        sorry
-        /-
-        exact ⟨ ⟨τ, History.pre τ_isExec⟩
-              , τ_in, x2, M.all_spec _, y2, M.all_spec _, τ_isExec, see_eq, rfl⟩
-        -/
-      · sorry
-        /-
-        rintro ⟨σ', σ'_in, x, x_in, y, y_in, xyσ'_isExec, see_eq, hist_eq⟩
-        cases hist_eq
-        simp_all
-        -/
+        refine ⟨ ⟨τ, History.pre τ_isExec⟩, τ_in
+               , x2, @Fintype.complete _ M.N_fin x2
+               , y2, @Fintype.complete _ M.N_fin y2, ?_ ⟩
+        split <;> try simp_all
+      · rintro ⟨σ', σ'_in, x, x_in, y, y_in, bla⟩
+        split at bla
+        · split at bla
+          · simp_all
+            cases bla
+            simp_all
+          · grind
+        · simp_all
 termination_by
   σ.1.length
 
@@ -308,10 +310,9 @@ instance HState.eval_dec {P M H} φ : Decidable (@HState.eval P M H φ) := by
         HState.eval ⟨H.S₀, vτ_equ.val.val, vτ_equ.val.prop⟩ φ) ?_ ?_
     · aesop
     · apply @Fintype.decidableForallFintype _ _ _ ?_
-      -- refine ⟨equiv_all ⟨H.σ, H.isExec⟩, ?_⟩
-      -- equiv_all_spec
-      -- IH _
-      sorry
+      apply Fintype.subtype _
+      · have := @equiv_all_spec
+        aesop
 
 instance {M} {S : @State P M} {φ : Form} : Decidable (@Semantics.satisfies P _ _ S.toHState φ) :=
   @HState.eval_dec _ M ⟨S, [], by simp⟩ φ

@@ -93,7 +93,7 @@ theorem equiv_then_same_rels {M : @PreModel P} {S : State M} {inc} {σ τ : S.Va
         specialize IH equ'
         rw [afterV_move_rels inc hσ, afterV_move_rels inc hτ]
         rw [IH]
-        ext n R -- annoying that we work with List = and not ~ here?
+        ext R -- now with Finset, is this doable?
         simp
         sorry
       case del.del =>
