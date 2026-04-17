@@ -1,3 +1,6 @@
+import Mathlib.Data.Finset.Basic
+import Mathlib.Data.Finset.Sort
+
 /-! # Epistemic Sabotage Modal Logic -/
 
 /-! ## Syntax -/
@@ -43,16 +46,18 @@ def Valuation N := N → P → Bool
 structure PreModel where
   N : Type
   N_decEq : DecidableEq N
-  all : List N
-  all_spec : ∀ n, n ∈ all
+  N_fin : Fintype N
   V : @Valuation N P
 
 instance Model.instBEqProdN {M : @PreModel P} : BEq (M.N × M.N) := by
   have := M.N_decEq; exact instBEqProd
 
-/-- A relation is a list of pairs.
-(Mathlib has `Relation = N → N → Prop` but we want decidability and easy deletion. -/
-abbrev Relation N := List (N × N)
+/-- A relation is a finite set of pairs.
+Notes:
+- Mathlib has `Relation = N → N → Prop` but we want decidability and easy deletion.
+- Previously we used `List (N × N)` here which was nicer for computation but making
+  the equivalence proof somewhat harder / annoying. -/
+abbrev Relation N := Finset (N × N)
 
 /-- A state (for standard SML) for a model is a pair: current relation + current location. -/
 def State (M : @PreModel P) := @Relation M.N × M.N
@@ -61,6 +66,7 @@ def State (M : @PreModel P) := @Relation M.N × M.N
 inductive Action {N : Type}
 | move (x y : N) : Action
 | del (x y : N) : Action
+deriving DecidableEq
 
 /-! ## Histories -/
 
@@ -103,13 +109,20 @@ theorem History.isExectuable_cons {M : @PreModel P} (S : State M) a rest :
   simp [History.isExecutable, State.after]
   apply Option.isSome_of_isSome_bind
 
-theorem History.pre {M} {S: @State P M} {a : @Action M.N} {σ : @History M.N}
+theorem History.pre {M} {S : @State P M} {a : @Action M.N} {σ : @History M.N}
     (h : History.isExecutable S (a :: σ) = true) :
     σ.isExecutable S = true := by
   cases h : S.after σ <;> simp_all [Option.bind, History.isExecutable, State.after]
 
 /-- The type of all valid (i.e. exectuable from S) histories. -/
 def State.ValidHist {M} (S : @State P M) : Type := { σ : @History M.N // σ.isExecutable S }
+
+-- actually needed?
+instance {M : @PreModel P} : DecidableEq (@History M.N)
+  | σ1, σ2 => by have := M.N_decEq; apply instDecidableEqList
+
+instance {M} {S : @State P M} : DecidableEq S.ValidHist
+  | ⟨σ1,o1⟩, ⟨σ2,o2⟩ =>  if h : σ1=σ2 then isTrue (by grind) else isFalse (by grind)
 
 /-! ## Tooling -/
 

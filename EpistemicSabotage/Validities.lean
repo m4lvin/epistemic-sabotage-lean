@@ -13,12 +13,11 @@ theorem no_forgetting {P} {φ : @Form P} :
   rw [equiv_all_spec] at xy_equiv_τ'
   simp [equiv_all] at *
   -- By def of ~ there exist `x2`, `xy` and `τ` such that `τ' = (del x2 y2 :: τ)`.
-  rcases xy_equiv_τ' with ⟨τ, τ_in, x2, x2_in, y2, y2_in, h2, see_eq, τ'_def⟩
+  rcases xy_equiv_τ' with ⟨τ, τ_in, x2, x2_in, y2, y2_in, τ'_in⟩
   -- Now we apply the left hand side to `τ` ...
   simp [HState.eval, equiv_all_spec] at knows_box
   specialize knows_box τ τ_in
   rw [HState.eval_delBox] at knows_box
   -- ... and to `del x2 xy`:
-  specialize knows_box x2 y2 h2
-  rw [τ'_def]
-  exact knows_box
+  specialize knows_box x2 y2
+  grind

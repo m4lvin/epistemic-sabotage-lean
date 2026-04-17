@@ -9,12 +9,11 @@ notation "p₂" => Form.atom 2
 def myModel : @PreModel Nat where
   N := Fin 3
   N_decEq := by exact instDecidableEqOfLawfulBEq
-  all := [0,1,2]
-  all_spec := by grind
+  N_fin := Fin.fintype _
   V := fun n p => n == p
 
 /-- A line with a loop at the end. -/
-def myRel : Relation (Fin 3) := [(0,1),(1,2),(2,2)]
+def myRel : Relation (Fin 3) := {(0,1),(1,2),(2,2)}
 
 /-- Initial state with `0` as starting location. -/
 def myS₀ : State myModel := ⟨myRel, (0 : Fin 3)⟩
@@ -73,14 +72,13 @@ example : see (myS₀.toGState.afterV ⟨[.del 1 2], by decide⟩).S
 def pModel : @PreModel Nat where
   N := Fin 4
   N_decEq := by exact instDecidableEqOfLawfulBEq
-  all := [0,1,2,3]
-  all_spec := by grind
+  N_fin := Fin.fintype _
   V := fun n p => n == p
 
 instance : OfNat pModel.N k := ⟨Fin.ofNat 4 k⟩
 
 /-- A line. -/
-def pRel : Relation (Fin 4) := [(0,1),(1,2),(2,3)]
+def pRel : Relation (Fin 4) := {(0,1),(1,2),(2,3)}
 
 /-- Initial state with `0` as starting location. -/
 def pS₀ : State pModel := ⟨pRel, (0 : Fin 4)⟩

@@ -1,3 +1,5 @@
+import Mathlib.Data.Finset.Union
+
 import EpistemicSabotage.Basic
 import EpistemicSabotage.Decidable
 
@@ -11,12 +13,12 @@ variable {P : Type}
 /-- A graph state is a `State` called `S`, a list `R` of possible relations including `S`. -/
 structure GState M where
   S : @State P M
-  κ : List (@Relation M.N)
+  κ : Finset (@Relation M.N)
   inc : S.1 ∈ κ
 
 /-- Which edges does traveller see here? -/
 def see {M : @PreModel P} : @State P M → @Relation M.N
-  | ⟨E, s⟩ => E.filter (fun (x,y) => have := M.N_decEq; s ∈ [x, y])
+  | ⟨E, s⟩ => have := M.N_decEq; E.filter (fun xy => s = xy.1 ∨ s = xy.2)
 
 open List -- to get ~ notation for List.Perm
 
@@ -26,16 +28,18 @@ def GState.apply {M : @PreModel P} : GState M → @Action M.N → Option (GState
       match h : S.apply (.move x y) with
       | .none => .none
       | .some S' =>
-        let κ' := κ.filter (fun E' => have := M.N_decEq; see S' ~ see ⟨E', S'.2⟩)
+        let κ' := have := M.N_decEq; κ.filter (fun E' => see S' = see ⟨E', S'.2⟩)
         let inc' : S'.fst ∈ κ' := by simp_all [κ', State.apply]; grind [List.Perm.refl]
         .some ⟨S', κ', inc'⟩
   | ⟨S, κ, inc⟩, .del x y =>
       match h : S.apply (.del x y) with
       | .none => .none
       | .some S' =>
-        let κ' := (κ.flatMap (fun R => -- for any R ∈ κ consider any edges for deletion ...
-            R.map (fun x'y' => R.erase x'y'))
-          ).filter (have := M.N_decEq; see S' ~ see ⟨·, S.2⟩) -- ... but restrict to to same `see`.
+        let κ' :=
+          have := M.N_decEq;
+          (κ.biUnion (fun R => -- for any R ∈ κ consider any edges for deletion ...
+            R.image (fun x'y' => R.erase x'y'))
+          ).filter (see S' = see ⟨·, S.2⟩) -- ... but restrict to to same `see`.
         let inc' : S'.fst ∈ κ' := by
           simp [κ']
           constructor
@@ -106,7 +110,7 @@ theorem GState.after_isSome_of_ValidHist {M : @PreModel P} (G : GState M)
   exact h
 
 def GState.isReachable {M : @PreModel P} (G : GState M) : Prop :=
-  ∃ S₀ σ, GState.after ⟨S₀, [S₀.1], by simp⟩ σ = .some G
+  ∃ S₀ σ, GState.after ⟨S₀, {S₀.1}, by simp⟩ σ = .some G
 
 /-- Execute a valid history on a graph state. -/
 def GState.afterV {M : @PreModel P} : (G : GState M) → @State.ValidHist P M G.S → GState M
@@ -121,14 +125,14 @@ theorem GState.afterV_nil : GState.afterV G ⟨[],h⟩ = G := by
 
 @[grind .]
 theorem GState.afterV_def_of_eq_some {M : @PreModel P} {G : @GState P M} {S : State M} {inc σ}
-    (def_G : GState.after ⟨S, [S.1], inc⟩ σ = some G) h
-    : GState.afterV ⟨S, [S.1], inc⟩ ⟨σ, h⟩ = G := by
+    (def_G : GState.after ⟨S, {S.1}, inc⟩ σ = some G) h
+    : GState.afterV ⟨S, {S.1}, inc⟩ ⟨σ, h⟩ = G := by
   grind [afterV]
 
 @[grind .]
 theorem GState.afterV_def_then_eq_some {M : @PreModel P} {G : @GState P M} {S : State M} {inc σ}
-    h (def_G : GState.afterV ⟨S, [S.1], inc⟩ ⟨σ, h⟩ = G)
-    : GState.after ⟨S, [S.1], inc⟩ σ = some G := by
+    h (def_G : GState.afterV ⟨S, {S.1}, inc⟩ ⟨σ, h⟩ = G)
+    : GState.after ⟨S, {S.1}, inc⟩ σ = some G := by
   grind [afterV]
 
 @[grind .]
@@ -162,16 +166,16 @@ theorem afterV_S_apply_eq_afterV_cons_S {G : GState M} h :
     grind
 
 @[grind .]
-theorem afterV_S_eq_after_get {M : @PreModel P} {S} {σ : @History M.N} {inc} {h}:
-    (GState.afterV { S := S, κ := [S.fst], inc := inc } ⟨σ, h⟩).S = (S.after σ).get h := by
+theorem afterV_S_eq_after_get {M : @PreModel P} {S} {σ : @History M.N} {inc} {h} :
+    (GState.afterV { S := S, κ := {S.fst}, inc := inc } ⟨σ, h⟩).S = (S.after σ).get h := by
   induction σ <;> simp at *
   case cons a rest IH =>
     specialize @IH (History.pre h)
     grind [State.after]
 
 @[simp]
-theorem some_afterV_S_eq_after {M : @PreModel P} {S} {σ : @History M.N} {inc} {h}:
-    some (GState.afterV { S := S, κ := [S.fst], inc := inc } ⟨σ, h⟩).S = S.after σ := by
+theorem some_afterV_S_eq_after {M : @PreModel P} {S} {σ : @History M.N} {inc} {h} :
+    some (GState.afterV { S := S, κ := {S.fst}, inc := inc } ⟨σ, h⟩).S = S.after σ := by
   induction σ <;> simp at *
   case cons a rest IH =>
     specialize @IH (History.pre h)
@@ -179,12 +183,12 @@ theorem some_afterV_S_eq_after {M : @PreModel P} {S} {σ : @History M.N} {inc} {
 
 @[simp]
 theorem GSTate.afterV_isReachable :
-    (GState.afterV ⟨S₀, [S₀.1], inc⟩ ⟨σ, h⟩).isReachable := by
+    (GState.afterV ⟨S₀, {S₀.1}, inc⟩ ⟨σ, h⟩).isReachable := by
   unfold GState.isReachable
   refine ⟨S₀, σ, ?_⟩
   apply GState.afterV_def_then_eq_some
-  simp
-  exact h
+  · simp
+  · exact h
 
 /-! ## Semantics -/
 
@@ -205,7 +209,7 @@ def Form.graphReachableValid (φ : @Form P) : Prop :=
 instance {M : @PreModel P} : @Semantics P (@GState P M) := ⟨GState.eval⟩
 
 /-- Singleton graph state. -/
-def State.toGState {M} (S₀ : @State P M) : @GState P M := ⟨S₀, [S₀.1], by simp⟩
+def State.toGState {M} (S₀ : @State P M) : @GState P M := ⟨S₀, {S₀.1}, by simp⟩
 
 /-- Given a state, evaluate a formula on its singleton graph state.
 Not an `instance : Semantics State` because `instSemanticsState` is already in HistoryBased.lean. -/
@@ -225,20 +229,21 @@ instance GState.eval_dec {P M G} φ : Decidable (@GState.eval P M G φ) := by
     have IH2 := @eval_dec P M G φ2
     exact instDecidableAnd
   case mov φ =>
-    apply Decidable.exists_of_list_mem M.all_spec
+    unfold eval
+    apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro x
     simp
-    apply Decidable.exists_of_list_mem M.all_spec
+    apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro y
     simp
     cases G.apply (Action.move x y)
     · simp; exact instDecidableFalse
     · simp; apply eval_dec φ
   case del φ =>
-    apply Decidable.exists_of_list_mem M.all_spec
+    apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro x
     simp
-    apply Decidable.exists_of_list_mem M.all_spec
+    apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro y
     simp
     cases G.apply (Action.del x y)
@@ -246,10 +251,10 @@ instance GState.eval_dec {P M G} φ : Decidable (@GState.eval P M G φ) := by
     · simp; apply eval_dec φ
   case K φ =>
     have IH := fun G => @eval_dec P M G φ
-    have := @Decidable.forall_attach_list (Relation M.N) G.κ
-      (fun E' => GState.eval ⟨⟨E'.1, G.S.2⟩, G.κ, E'.2⟩ φ) (fun E' => IH _)
-    simp only [GState.eval, List.mem_attach, forall_const, Subtype.forall]
-    apply this
+    simp only [eval, Finset.mem_attach, forall_const, Subtype.forall]
+    apply @Finset.decidableDforallFinset (Relation M.N) G.κ
+      (fun E' E'_in => GState.eval _ φ)
+      (fun E' E'_in => IH _)
 
 instance (G : @GState P M) : Decidable (@Semantics.satisfies P _ _ G φ) :=
   GState.eval_dec φ

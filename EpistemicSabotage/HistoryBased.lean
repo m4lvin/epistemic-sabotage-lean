@@ -1,4 +1,6 @@
+import Mathlib.Data.Finset.Union
 import Mathlib.Tactic.Convert
+
 import EpistemicSabotage.Basic
 import EpistemicSabotage.Decidable
 
@@ -46,7 +48,9 @@ def HState.loc {M : @PreModel P} : @HState P M → M.N := Prod.snd ∘ now
 
 /-- Edges currently visible for traveller. -/
 def HState.see {M : @PreModel P} : @HState P M → @Relation M.N
-  | H@⟨S, σ, h⟩ => (now H).1.filter (fun (x,y) => have := M.N_decEq; loc ⟨S, σ, h⟩ ∈ [x, y])
+  | H@⟨S, σ, h⟩ =>
+      have := M.N_decEq
+      (now H).1.filter (fun (x,y) => loc ⟨S, σ, h⟩ ∈ [x, y])
 
 /-! ## Epistemic Accessibility Relation -/
 
@@ -186,30 +190,30 @@ instance instSemanticsState {M : @PreModel P} : @Semantics P (@State P M) :=
 instance HState.Decidable_see_eq {M : @PreModel P} {H1 H2 : @HState P M} :
     Decidable  (H1.see = H2.see) := by
   have := M.N_decEq
-  apply instDecidableEqList
+  apply decEq
 
 open History in
 /-- Computable version of `equiv`: given one history, return list of all equivalent ones. -/
-def equiv_all {M : @PreModel P} {S₀ : State M} : S₀.ValidHist → List S₀.ValidHist
-  | ⟨[], h⟩ => [⟨[], h⟩]
+def equiv_all {M : @PreModel P} {S₀ : State M} : S₀.ValidHist → Finset S₀.ValidHist
+  | ⟨[], h⟩ => {⟨[], h⟩}
   | ⟨.move x y :: σ, h1⟩ =>
-      (equiv_all ⟨σ, pre h1⟩).attach.flatMap (fun τ =>
+      (equiv_all ⟨σ, pre h1⟩).attach.biUnion (fun τ =>
         if h : History.isExecutable S₀ (Action.move x y :: τ.val.val)
         then
           if (HState.see ⟨S₀, .move x y :: σ, h1⟩ = HState.see ⟨S₀, .move x y :: τ.val.val, h⟩)
-          then [ ⟨.move x y :: τ.val.val, h⟩ ]
-          else [ ]
-        else [ ])
+          then { ⟨.move x y :: τ.val.val, h⟩ }
+          else ∅
+        else ∅)
   | ⟨.del x y :: σ, h1⟩ =>
-      (equiv_all ⟨σ, pre h1⟩).attach.flatMap (fun τ =>
-        M.all.flatMap (fun x' =>
-          M.all.flatMap (fun y' =>
+      (equiv_all ⟨σ, pre h1⟩).attach.biUnion (fun τ =>
+        M.N_fin.elems.biUnion (fun x' =>
+          M.N_fin.elems.biUnion (fun y' =>
             if h2 : History.isExecutable S₀ (Action.del x' y' :: τ.val.val)
             then
               if (HState.see ⟨S₀, .del x y :: σ, h1⟩ = HState.see ⟨S₀, .del x' y' :: τ.val.val, h2⟩)
-              then [ ⟨.del x' y' :: τ.val.val, h2⟩ ]
-              else [ ]
-            else [ ])))
+              then { ⟨.del x' y' :: τ.val.val, h2⟩ }
+              else ∅
+            else ∅)))
 termination_by
   σ => σ.1.length
 decreasing_by
@@ -238,10 +242,13 @@ theorem equiv_all_spec {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHis
       clear IH
       constructor
       · rintro ⟨τ_in, x_eq, y_eq, see_eq⟩; grind
-      · rintro ⟨σ', σ'_in, σ'_isExec, see_eq, hist_eq⟩
+      · rintro ⟨σ', σ'_in, bla⟩
+        sorry
+        /-
+        rintro ⟨σ', σ'_in, σ'_isExec, see_eq, hist_eq⟩
         cases hist_eq
         simp_all
-        exact σ'_in
+        -/
     case del.del x1 y1 x2 y2 =>
       simp [equiv, equiv_all]
       have IH := @equiv_all_spec M S₀ ⟨σ, History.pre σ_isExec⟩ ⟨τ, History.pre τ_isExec⟩
@@ -249,12 +256,17 @@ theorem equiv_all_spec {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHis
       clear IH
       constructor
       · rintro ⟨τ_in, see_eq⟩
+        sorry
+        /-
         exact ⟨ ⟨τ, History.pre τ_isExec⟩
               , τ_in, x2, M.all_spec _, y2, M.all_spec _, τ_isExec, see_eq, rfl⟩
-      · rintro ⟨σ', σ'_in, x, x_in, y, y_in, xyσ'_isExec, see_eq, hist_eq⟩
+        -/
+      · sorry
+        /-
+        rintro ⟨σ', σ'_in, x, x_in, y, y_in, xyσ'_isExec, see_eq, hist_eq⟩
         cases hist_eq
         simp_all
-        exact σ'_in
+        -/
 termination_by
   σ.1.length
 
@@ -270,20 +282,20 @@ instance HState.eval_dec {P M H} φ : Decidable (@HState.eval P M H φ) := by
     have IH2 := @eval_dec P M H φ2
     exact instDecidableAnd
   case mov φ =>
-    apply Decidable.exists_of_list_mem M.all_spec
+    apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro x
     simp
-    apply Decidable.exists_of_list_mem M.all_spec
+    apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro y
     simp
     by_cases History.isExecutable H.S₀ (Action.move x y :: H.σ)
     · simp_all; apply eval_dec φ
     · apply isFalse; grind
   case del φ =>
-    apply Decidable.exists_of_list_mem M.all_spec
+    apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro x
     simp
-    apply Decidable.exists_of_list_mem M.all_spec
+    apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro y
     simp
     by_cases History.isExecutable H.S₀ (Action.del x y :: H.σ)
@@ -291,9 +303,15 @@ instance HState.eval_dec {P M H} φ : Decidable (@HState.eval P M H φ) := by
     · apply isFalse; grind
   case K φ =>
     have IH := fun H => @eval_dec P M H φ
-    apply Decidable.forall_implies_of_list_mem (equiv_all ⟨H.σ, H.isExec⟩)
-      (fun _ => equiv_all_spec)
-      (fun _ => IH _)
+    apply @decidable_of_iff _
+      (∀ (vτ_equ : { vτ : H.S₀.ValidHist  // equiv ⟨H.σ, H.isExec⟩ vτ }),
+        HState.eval ⟨H.S₀, vτ_equ.val.val, vτ_equ.val.prop⟩ φ) ?_ ?_
+    · aesop
+    · apply @Fintype.decidableForallFintype _ _ _ ?_
+      -- refine ⟨equiv_all ⟨H.σ, H.isExec⟩, ?_⟩
+      -- equiv_all_spec
+      -- IH _
+      sorry
 
 instance {M} {S : @State P M} {φ : Form} : Decidable (@Semantics.satisfies P _ _ S.toHState φ) :=
   @HState.eval_dec _ M ⟨S, [], by simp⟩ φ
