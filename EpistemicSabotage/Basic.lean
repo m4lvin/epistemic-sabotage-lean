@@ -114,6 +114,8 @@ theorem History.pre {M} {S : @State P M} {a : @Action M.N} {σ : @History M.N}
     σ.isExecutable S = true := by
   cases h : S.after σ <;> simp_all [Option.bind, History.isExecutable, State.after]
 
+notation "⁻" o:arg => History.pre o
+
 /-- The type of all valid (i.e. exectuable from S) histories. -/
 def State.ValidHist {M} (S : @State P M) : Type := { σ : @History M.N // σ.isExecutable S }
 

@@ -11,6 +11,22 @@ variable {P : Type}
 -- Not definable in general, need GState.isReachable
 -- Then probably still tricky to actually compute.
 
+-- WIP: Trying to get nicer notation.
+
+-- notation S "⋯" => State.toGState S
+
+@[app_unexpander GState.mk]
+def unexpandGStateMk : Lean.PrettyPrinter.Unexpander
+  | `($_ $S $κ $inc) => `(⟨$S, $κ, $inc⟩)
+  | _ => throw ()
+
+notation G "⌈" σ "⌉" => GState.afterV G σ
+
+@[app_unexpander GState.afterV]
+def unexpandGStateAfterV : Lean.PrettyPrinter.Unexpander
+  | `($_ $G $σ) => `($G⌈$σ⌉)
+  | _ => throw ()
+
 /-- Convert a history state to a graph state. -/
 def HState.to_GState {M : @PreModel P} (H : HState M) : GState M :=
   ⟨ now H
@@ -49,8 +65,6 @@ theorem afterV_move_eq_get isExec :
   unfold GState.afterV
   grind
 
-open List -- for ~
-
 /-- Resulting κ after a `Action.move` step. -/
 theorem afterV_move_rels {M} {S : @State P M} {σ' : History} {x y : M.N} inc
     (hσ : History.isExecutable S (.move x y :: σ'))
@@ -75,7 +89,6 @@ After equivalent histories we have the same κ. -/
 theorem equiv_then_same_rels {M : @PreModel P} {S : State M} {inc} {σ τ : S.ValidHist} :
     equiv σ τ →   (GState.afterV ⟨S, {S.1}, inc⟩ σ).κ
                 = (GState.afterV ⟨S, {S.1}, inc⟩ τ).κ := by
-  -- NOTE: also here list equality might be too strong?
   intro equ
   rcases σ with ⟨σ,hσ⟩
   rcases τ with ⟨τ,hτ⟩
@@ -95,6 +108,8 @@ theorem equiv_then_same_rels {M : @PreModel P} {S : State M} {inc} {σ τ : S.Va
         rw [IH]
         ext R -- now with Finset, is this doable?
         simp
+        intro R_in
+        -- Lemma idea: equiv_then_see_same ???
         sorry
       case del.del =>
       · rcases equ with ⟨equ', same_see⟩
@@ -106,22 +121,17 @@ theorem equiv_then_same_rels {M : @PreModel P} {S : State M} {inc} {σ τ : S.Va
 For every reachable graph state witnessed by (S₀,σ) and
 for any relation in the κ set the agent then considers possible,
 there is an equivalent history leading to the same relation. -/
-theorem epistemic_witness {M : @PreModel P} {G : GState M} :
-  G.isReachable →
-    ∀ S₀ (σ : S₀.ValidHist), now ⟨S₀, σ.1, σ.2⟩ = G.S →
-      ∀ r ∈ G.κ, ∃ (τ : S₀.ValidHist), (now ⟨S₀, τ.1, τ.2⟩).1 = r -- List equality maybe too strong?
+theorem epistemic_witness {M : @PreModel P} {G : GState M} S₀ (σ : S₀.ValidHist) :
+    GState.afterV ⟨S₀, {S₀.1}, by simp⟩ σ = G →
+      ∀ r ∈ G.κ, ∃ (τ : S₀.ValidHist), (now ⟨S₀, τ.1, τ.2⟩).1 = r
                                         ∧ equiv σ τ := by
-  intro reachG S₀ σ now_def R R_in
-  -- TODO: induction on (length of) σ.1 ??
+  intro def_G R R_in
   rcases σ with ⟨σ, h⟩
   induction σ
   · simp_all
-    rcases reachG with ⟨S₀, σ₀, def_G⟩
-    subst_eqs
     rcases G with ⟨S, κ, inc⟩
+    subst_eqs
     simp_all
-    -- unclear here why κ must be a singleton????
-    sorry
   case cons a rest IH =>
     sorry
 
@@ -196,8 +206,8 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ {
       intro R R_in -- Take any relation considered possible
       -- Now apply the lemma ...
       have by_lemma := @epistemic_witness P M
-        (GState.afterV ⟨S, {S.fst}, inc⟩ ⟨σ, h⟩) (by simp)
-        S ⟨σ,h⟩ (by grind) R
+        (GState.afterV ⟨S, {S.fst}, inc⟩ ⟨σ, h⟩) S
+        ⟨σ,h⟩ (by grind) R
         (by simp)
       rcases by_lemma with ⟨τ, def_r, σ_equ_τ⟩ -- ... to get a τ ...
       specialize hyp τ σ_equ_τ -- ... to which we can apply the assumption ...
