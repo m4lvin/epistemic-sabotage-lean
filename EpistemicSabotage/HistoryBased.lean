@@ -122,32 +122,59 @@ theorem equiv_nil : equiv ⟨[], h⟩ τ ↔ τ = ⟨[],h⟩ := by
 
 -- NOTE / IDEA: refactor `HState` and `now` to avoid unpacking σ into ⟨σ,h⟩ ?
 
+/-! ## Various Helper Lemmas -/
+
+theorem now_eq_after {S : State M} {σ : @History M.N} {h : History.isExecutable S σ = true} :
+    some (now ⟨S, σ, h⟩) = S.after σ := by
+  unfold now; split
+  next heq => subst_eqs; split <;> simp_all [History.isExecutable]
+
+theorem now_eq_get {S : State M} {σ : @History M.N} {h : History.isExecutable S σ = true} :
+    (now ⟨S, σ, h⟩) = (S.after σ).get (by simp [History.isExecutable] at h; exact h) := by
+  grind [now]
+
+theorem State.apply_move_snd {S : State M} {x y : M.N} {S' : State M}
+    (h : S.apply (.move x y) = some S') : S'.2 = y := by
+  unfold State.apply at h
+  grind
+
+theorem State.apply_del_snd {S : State M} {x y : M.N} {S' : State M}
+    (h : S.apply (.del x y) = some S') : S'.2 = S.2 := by
+  unfold State.apply at h
+  grind
+
+theorem now_cons_snd_move {S : State M} {x y : M.N} {σ : @History M.N}
+    {h : History.isExecutable S (.move x y :: σ) = true} :
+    (now ⟨S, .move x y :: σ, h⟩).2 = y := by
+  convert State.apply_move_snd _
+  · exact now ⟨ S, σ, History.pre h ⟩
+  · exact x;
+  rw [ now_eq_get, now_eq_get ]
+  simp +decide [ State.after ]
+
+theorem now_cons_snd_del {S : State M} {x y : M.N} {σ : @History M.N}
+    {h : History.isExecutable S (.del x y :: σ) = true} :
+    (now ⟨S, .del x y :: σ, h⟩).2 = (now ⟨S, σ, History.pre h⟩).2 := by
+  rw [now_eq_get, now_eq_get]
+  convert State.apply_del_snd _
+  · exact x
+  · exact y
+  · simp [State.after]
+
 /-- After equivalent histories we have the same location. -/
 theorem equiv_then_same_loc {S : State M} {σ h τ h'} :
     equiv ⟨σ,h⟩ ⟨τ,h'⟩ → (now ⟨S, σ, h⟩).2 = (now ⟨S, τ, h'⟩).2 := by
-  intro equ
-  induction σ generalizing τ h'
-  case nil =>
-    simp_all only [equiv_nil, now_nil]; cases equ; simp_all
-  case cons a rest IH =>
-    cases τ
-    · exfalso
-      have := equiv_symm equ
-      simp at this
-      grind
-    case cons b rest' =>
-      specialize @IH (History.pre h) rest' (History.pre h') ?_
-      · unfold equiv at equ
-        cases a <;> cases b <;> grind
-      rw [now_cons]
-      · rw [now_cons]
-        · cases a <;> cases b <;> simp [equiv] at equ <;> simp [State.apply] <;> grind
-        · unfold History.isExecutable State.after at h'
-          convert h'
-          grind
-      · unfold History.isExecutable State.after at h
-        convert h
-        grind
+  revert τ h'
+  induction σ generalizing S
+  case nil => grind +suggestions
+  case cons a' k hk =>
+    intro τ h' h_equiv; rcases τ with ( _ | ⟨ a, τ ⟩ ) <;> simp_all [History.isExecutable]
+    · grind +suggestions
+    · unfold equiv at h_equiv
+      rcases a' with ( _ | _ ) <;> rcases a with ( _ | _ ) <;> simp_all [History.isExecutable]
+      · rw [ now_cons_snd_move, now_cons_snd_move ]
+      · rw [ now_cons_snd_del, now_cons_snd_del ]
+        exact hk h_equiv.1
 
 -- TODO equiv implies same type ?
 

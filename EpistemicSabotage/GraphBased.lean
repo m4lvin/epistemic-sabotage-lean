@@ -20,8 +20,6 @@ structure GState M where
 def see {M : @PreModel P} : @State P M → @Relation M.N
   | ⟨E, s⟩ => have := M.N_decEq; E.filter (fun xy => s = xy.1 ∨ s = xy.2)
 
-open List -- to get ~ notation for List.Perm
-
 /-- Def 15: Updating a `GState` with a single `Action`. -/
 def GState.apply {M : @PreModel P} : GState M → @Action M.N → Option (GState M)
   | ⟨S, κ, inc⟩, .move x y =>
@@ -118,6 +116,26 @@ def GState.afterV {M : @PreModel P} : (G : GState M) → @State.ValidHist P M G.
       | some G' => G'
       | none => by exfalso; have := @GState.after_isSome_of_ValidHist _ M G ⟨σ,h⟩; grind
 
+
+/-! ## Nicer Notation -/
+
+-- notation S "⋯" => State.toGState S
+
+@[app_unexpander GState.mk]
+def unexpandGStateMk : Lean.PrettyPrinter.Unexpander
+  | `($_ $S $κ $inc) => `(⟨$S, $κ, $inc⟩)
+  | _ => throw ()
+
+/-- We write `G⌈σ⌉` for `GState.afterV G σ`. -/
+notation G "⌈" σ "⌉" => GState.afterV G σ
+
+@[app_unexpander GState.afterV]
+def unexpandGStateAfterV : Lean.PrettyPrinter.Unexpander
+  | `($_ $G $σ) => `($G⌈$σ⌉)
+  | _ => throw ()
+
+/-! ## Helper Lemmas -/
+
 @[simp]
 theorem GState.afterV_nil : GState.afterV G ⟨[],h⟩ = G := by
   unfold GState.afterV
@@ -189,6 +207,20 @@ theorem GSTate.afterV_isReachable :
   apply GState.afterV_def_then_eq_some
   · simp
   · exact h
+
+/-- Computing the set κ after a move. -/
+theorem GState.apply_move_κ {G : GState M} {x y : M.N} {G' : GState M}
+    (h : G.apply (.move x y) = some G') :
+    G'.κ = (have := M.N_decEq; G.κ.filter (fun E' => see G'.S = see ⟨E', G'.S.2⟩)) := by
+  rcases G with ⟨S, κ, inc⟩; unfold GState.apply at h; grind
+
+/-- Computing the set κ after a deletion. -/
+theorem GState.apply_del_κ {G : GState M} {x y : M.N} {G' : GState M}
+    (h : G.apply (.del x y) = some G') :
+    G'.κ = (have := M.N_decEq;
+      (G.κ.biUnion (fun R => R.image (fun x'y' => R.erase x'y'))).filter
+        (fun E' => see G'.S = see ⟨E', G.S.2⟩)) := by
+  rcases G with ⟨S, κ, inc⟩; unfold GState.apply at h; grind
 
 /-! ## Semantics -/
 
