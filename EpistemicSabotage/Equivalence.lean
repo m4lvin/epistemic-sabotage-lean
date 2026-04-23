@@ -157,8 +157,8 @@ theorem epistemic_witness {M : @PreModel P} {G : GState M} S₀ (σ : S₀.Valid
         equiv_then_same_loc (equiv_symm h_equiv)
       have h_x_eq : x = (now ⟨S₀, rest, History.pre h⟩).2 := by
         -- Since the move action is executable, we have x = (now rest).2.
-        have h_move_exec : (S₀.after (Action.move x y :: rest)).isSome := by
-          exact?;
+        have h_move_exec : (S₀.after (Action.move x y :: rest)).isSome :=
+          Eq.symm (Bool.le_antisymm (fun a => h) (congrFun rfl))
         obtain ⟨ S₁, hS₁ ⟩ := Option.isSome_iff_exists.mp h_move_exec;
         have h_move_exec : S₁ = (S₀.after rest).bind (fun S₂ => S₂.apply (Action.move x y)) := by
           exact hS₁.symm
