@@ -1,0 +1,22 @@
+NODES
+1:p
+2:p,q
+3:
+4
+
+LINKS
+1->2
+2->3
+
+START
+1
+
+HISTORY
+move 1 2
+del 2 3
+
+QUERY
+K <> p
+
+QUERY
+<D> ~ <> q
