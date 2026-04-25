@@ -16,6 +16,12 @@ structure GState M where
   κ : Finset (@Relation M.N)
   inc : S.1 ∈ κ
 
+/-- Singleton graph state. -/
+def State.toGState {M} (S₀ : @State P M) : @GState P M := ⟨S₀, {S₀.1}, by simp⟩
+
+/-- The singelton graph state for S. -/
+notation S "⋯" => State.toGState S
+
 /-- Which edges does traveller see here? -/
 def see {M : @PreModel P} : @State P M → @Relation M.N
   | ⟨E, s⟩ => have := M.N_decEq; E.filter (fun xy => s = xy.1 ∨ s = xy.2)
@@ -39,7 +45,8 @@ def GState.apply {M : @PreModel P} : GState M → @Action M.N → Option (GState
             R.image (fun x'y' => R.erase x'y'))
           ).filter (see S' = see ⟨·, S.2⟩) -- ... but restrict to to same `see`.
         let inc' : S'.fst ∈ κ' := by
-          simp [κ']
+          simp only [Lean.Elab.WF.paramLet, Finset.mem_filter, Finset.mem_biUnion, Finset.mem_image,
+            Prod.exists, κ']
           constructor
           · refine ⟨S.fst, inc, x, y, ?_⟩
             unfold State.apply at h
@@ -76,22 +83,19 @@ theorem GState.after_some_then_State_after_some {G F : GState M} :
   · grind
   case cons a rest IH =>
     intro hyp
-    simp [Option.bind] at hyp
-    cases h : G.after rest
-    · simp_all
-    · simp_all
-      apply GState.apply_some_then_State_apply_some
-      assumption
+    simp only [Option.bind] at hyp
+    grind [GState.apply_some_then_State_apply_some]
 
 theorem GState.after_isSome_iff_State_after_isSome {M : @PreModel P} {G : GState M} σ :
     (G.after σ).isSome ↔ (G.S.after σ).isSome := by
   cases σ
   · simp [GState.after, State.after]
   case cons a rest =>
-    simp [GState.after, State.after]
+    simp only [after, Option.bind_eq_bind, State.after, Bool.coe_iff_coe]
     cases h : G.after rest
     case none =>
-      simp
+      simp only [Option.bind_none, Option.isSome_none, Bool.false_eq, Option.isSome_eq_false_iff,
+        Option.isNone_iff_eq_none, Option.bind_eq_none_iff]
       intro S
       have IH := @GState.after_isSome_iff_State_after_isSome M G rest
       grind
@@ -118,8 +122,6 @@ def GState.afterV {M : @PreModel P} : (G : GState M) → @State.ValidHist P M G.
 
 
 /-! ## Nicer Notation -/
-
--- notation S "⋯" => State.toGState S
 
 @[app_unexpander GState.mk]
 def unexpandGStateMk : Lean.PrettyPrinter.Unexpander
@@ -186,7 +188,7 @@ theorem afterV_S_apply_eq_afterV_cons_S {G : GState M} h :
 @[grind .]
 theorem afterV_S_eq_after_get {M : @PreModel P} {S} {σ : @History M.N} {inc} {h} :
     (GState.afterV { S := S, κ := {S.fst}, inc := inc } ⟨σ, h⟩).S = (S.after σ).get h := by
-  induction σ <;> simp at *
+  induction σ <;> simp only [GState.afterV_nil, State.after_nil, Option.get_some] at *
   case cons a rest IH =>
     specialize @IH (History.pre h)
     grind [State.after]
@@ -194,7 +196,7 @@ theorem afterV_S_eq_after_get {M : @PreModel P} {S} {σ : @History M.N} {inc} {h
 @[simp]
 theorem some_afterV_S_eq_after {M : @PreModel P} {S} {σ : @History M.N} {inc} {h} :
     some (GState.afterV { S := S, κ := {S.fst}, inc := inc } ⟨σ, h⟩).S = S.after σ := by
-  induction σ <;> simp at *
+  induction σ <;> simp only [GState.afterV_nil, State.after_nil] at *
   case cons a rest IH =>
     specialize @IH (History.pre h)
     grind
@@ -224,7 +226,7 @@ theorem GState.apply_del_κ {G : GState M} {x y : M.N} {G' : GState M}
 
 /-! ## Semantics -/
 
-/-- Def 16: Graph-based semantics -/
+/-- Graph-based semantics -/
 def GState.eval {M : @PreModel P} (G : @GState P M) : @Form P → Prop
   | .atom p => M.V p G.1.2
   | .neg φ => ¬ eval G φ
@@ -233,15 +235,13 @@ def GState.eval {M : @PreModel P} (G : @GState P M) : @Form P → Prop
   | .del φ => ∃ x y G', (G.apply (.del  x y) = .some G') ∧ eval G' φ
   | .K φ => ∀ E' ∈ G.κ.attach, eval ⟨⟨E'.1, G.S.2⟩, G.κ, E'.2⟩ φ
 
+/-- Validity in the Graph-based Semantics -/
 def Form.graphValid (φ : @Form P) : Prop := ∀ M, ∀ G : @GState P M, GState.eval G φ
 
 def Form.graphReachableValid (φ : @Form P) : Prop :=
   ∀ M, ∀ G : @GState P M, G.isReachable → GState.eval G φ
 
 instance {M : @PreModel P} : @Semantics P (@GState P M) := ⟨GState.eval⟩
-
-/-- Singleton graph state. -/
-def State.toGState {M} (S₀ : @State P M) : @GState P M := ⟨S₀, {S₀.1}, by simp⟩
 
 /-- Given a state, evaluate a formula on its singleton graph state.
 Not an `instance : Semantics State` because `instSemanticsState` is already in HistoryBased.lean. -/
@@ -264,23 +264,23 @@ instance GState.eval_dec {P M G} φ : Decidable (@GState.eval P M G φ) := by
     unfold eval
     apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro x
-    simp
+    simp only
     apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro y
-    simp
+    simp only
     cases G.apply (Action.move x y)
-    · simp; exact instDecidableFalse
-    · simp; apply eval_dec φ
+    · simp only [reduceCtorEq, false_and, exists_false]; exact instDecidableFalse
+    · simp only [Option.some.injEq, exists_eq_left']; apply eval_dec φ
   case del φ =>
     apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro x
-    simp
+    simp only
     apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro y
-    simp
+    simp only
     cases G.apply (Action.del x y)
-    · simp; exact instDecidableFalse
-    · simp; apply eval_dec φ
+    · simp only [reduceCtorEq, false_and, exists_false]; exact instDecidableFalse
+    · simp only [Option.some.injEq, exists_eq_left']; apply eval_dec φ
   case K φ =>
     have IH := fun G => @eval_dec P M G φ
     simp only [eval, Finset.mem_attach, forall_const, Subtype.forall]

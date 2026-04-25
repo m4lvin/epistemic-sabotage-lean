@@ -97,7 +97,7 @@ example : ¬ @equiv _ _ pS₀
               ⟨[ .del 2 3, .move 0 1, .del 1 2 ], by decide⟩
               ⟨[ .del 1 2, .move 0 1, .del 2 3 ], by decide⟩ := by
   unfold equiv equiv equiv
-  simp
+  simp only [equiv_refl, true_and, not_and, and_imp]
   decide
 
 -- In the graph-based semantics we get:

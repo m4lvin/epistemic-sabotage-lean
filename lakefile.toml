@@ -5,7 +5,7 @@ lintDriver = "batteries/runLinter"
 
 [leanOptions]
 weak.linter.mathlibStandardSet = true
-weak.linter.flexible = false  # maybe someday enable this
+weak.linter.flexible = true  # maybe someday enable this
 # autoImplicit = false  # maybe someday enable this
 
 [[require]]

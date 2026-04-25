@@ -32,13 +32,7 @@ theorem now_nil : now ⟨S, [], h⟩ = S := by simp [now, State.after]
 
 theorem now_cons :
     now ⟨S, a ::rest, h⟩ = ((now ⟨S, rest, History.pre h⟩).apply a).get h' := by
-  conv => left; unfold now
-  simp
-  split
-  · grind
-  unfold State.after at *
-  simp_all
-  grind
+  grind [State.after, now]
 
 /-- The still remaining edges. -/
 def HState.links {M : @PreModel P} : @HState P M → @Relation M.N := Prod.fst ∘ now
@@ -79,7 +73,7 @@ theorem equiv_refl {M : @PreModel P} {S₀ : State M} (σ : S₀.ValidHist) :
   induction σ
   · simp [equiv]
   case cons m σ IH =>
-    cases m <;> simp [equiv] <;> apply IH
+    cases m <;> simp only [equiv, and_self, and_true] <;> apply IH
 
 theorem equiv_symm {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHist} :
     equiv σ τ → equiv τ σ := by
@@ -87,7 +81,7 @@ theorem equiv_symm {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHist} :
   rcases τ with ⟨τ, τ_isExec⟩
   cases σ <;> cases τ <;> try simp [equiv]
   case cons.cons m1 σ m2 τ =>
-  cases m1 <;> cases m2 <;> try simp [equiv]
+  cases m1 <;> cases m2 <;> try simp only [equiv, and_imp, imp_self]
   all_goals
     intro equ_before
     have IH := equiv_symm equ_before
@@ -101,7 +95,8 @@ theorem equiv_trans {M : @PreModel P} {S₀ : State M} {ρ σ τ : S₀.ValidHis
   rcases τ with ⟨τ, τ_isExec⟩
   cases ρ <;> cases σ <;> cases τ <;> try simp [equiv]
   case cons.cons.cons r ρ s σ t τ =>
-  cases r <;> cases s <;> cases t <;> simp [equiv]
+  cases r <;> cases s <;> cases t <;> simp only [equiv, and_imp, imp_false, implies_true, not_and,
+    IsEmpty.forall_iff, not_false_eq_true]
   · intro rs_equ_before eqx eqy st_see_eq st_equ_before eqx2 eqy2
     have IH := equiv_trans rs_equ_before st_equ_before
     simp_all
@@ -130,7 +125,7 @@ theorem now_eq_after {S : State M} {σ : @History M.N} {h : History.isExecutable
   next heq => subst_eqs; split <;> simp_all [History.isExecutable]
 
 theorem now_eq_get {S : State M} {σ : @History M.N} {h : History.isExecutable S σ = true} :
-    (now ⟨S, σ, h⟩) = (S.after σ).get (by simp [History.isExecutable] at h; exact h) := by
+    (now ⟨S, σ, h⟩) = (S.after σ).get h := by
   grind [now]
 
 theorem State.apply_move_snd {S : State M} {x y : M.N} {S' : State M}
@@ -168,10 +163,11 @@ theorem equiv_then_same_loc {S : State M} {σ h τ h'} :
   induction σ generalizing S
   case nil => grind +suggestions
   case cons a' k hk =>
-    intro τ h' h_equiv; rcases τ with ( _ | ⟨ a, τ ⟩ ) <;> simp_all [History.isExecutable]
+    intro τ h' h_equiv; rcases τ with ( _ | ⟨ a, τ ⟩ ) <;> simp_all only [History.isExecutable,
+      now_nil]
     · grind +suggestions
     · unfold equiv at h_equiv
-      rcases a' with ( _ | _ ) <;> rcases a with ( _ | _ ) <;> simp_all [History.isExecutable]
+      rcases a' with ( _ | _ ) <;> rcases a with ( _ | _ ) <;> simp_all only [History.isExecutable]
       · rw [ now_cons_snd_move, now_cons_snd_move ]
       · rw [ now_cons_snd_del, now_cons_snd_del ]
         exact hk h_equiv.1
@@ -180,7 +176,7 @@ theorem equiv_then_same_loc {S : State M} {σ h τ h'} :
 
 /-! ## Semantics -/
 
-/-- History-based semantics -/
+/-- History-based Semantics -/
 def HState.eval {M : @PreModel P} (H : @HState P M) (φ : @Form P) : Prop :=
   match H with
   | ⟨S₀, σ, h⟩ =>
@@ -192,6 +188,7 @@ def HState.eval {M : @PreModel P} (H : @HState P M) (φ : @Form P) : Prop :=
     | .del φ => ∃ x y h', eval ⟨S₀, .del  x y :: σ, h'⟩ φ
     | .K φ => ∀ vτ, equiv ⟨σ, h⟩ vτ → eval ⟨S₀, vτ.val, vτ.property⟩ φ
 
+/-- Validity in the History-based Semantics -/
 def Form.historyValid (φ : @Form P) : Prop := ∀ M, ∀ G : @HState P M, HState.eval G φ
 
 instance instSemanticsHState {M : @PreModel P} : @Semantics P (@HState P M) := ⟨HState.eval⟩
@@ -263,7 +260,7 @@ theorem equiv_all_spec {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHis
     case move.del => simp [equiv, equiv_all]; grind
     case del.move => simp [equiv, equiv_all]; grind
     case move.move =>
-      simp [equiv, equiv_all]
+      simp only [equiv, equiv_all, Finset.mem_biUnion, Finset.mem_attach, true_and, Subtype.exists]
       have IH := @equiv_all_spec M S₀ ⟨σ, History.pre σ_isExec⟩ ⟨τ, History.pre τ_isExec⟩
       rw [IH]
       clear IH
@@ -278,7 +275,7 @@ theorem equiv_all_spec {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHis
           · grind
         · simp_all
     case del.del x1 y1 x2 y2 =>
-      simp [equiv, equiv_all]
+      simp only [equiv, equiv_all, Finset.mem_biUnion, Finset.mem_attach, true_and, Subtype.exists]
       have IH := @equiv_all_spec M S₀ ⟨σ, History.pre σ_isExec⟩ ⟨τ, History.pre τ_isExec⟩
       rw [IH]
       clear IH
@@ -301,7 +298,7 @@ termination_by
 
 /-- This implements the model checker so we can evaluate examples. -/
 instance HState.eval_dec {P M H} φ : Decidable (@HState.eval P M H φ) := by
-  cases φ <;> simp_all [HState.eval]
+  cases φ <;> simp_all only [eval]
   · apply Bool.decEq
   case neg φ =>
     have IH := @eval_dec P M H φ
@@ -313,22 +310,18 @@ instance HState.eval_dec {P M H} φ : Decidable (@HState.eval P M H φ) := by
   case mov φ =>
     apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro x
-    simp
     apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro y
-    simp
     by_cases History.isExecutable H.S₀ (Action.move x y :: H.σ)
-    · simp_all; apply eval_dec φ
+    · simp_all only [exists_true_left]; apply eval_dec φ
     · apply isFalse; grind
   case del φ =>
     apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro x
-    simp
     apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro y
-    simp
     by_cases History.isExecutable H.S₀ (Action.del x y :: H.σ)
-    · simp_all; apply eval_dec φ
+    · simp_all only [exists_true_left]; apply eval_dec φ
     · apply isFalse; grind
   case K φ =>
     have IH := fun H => @eval_dec P M H φ

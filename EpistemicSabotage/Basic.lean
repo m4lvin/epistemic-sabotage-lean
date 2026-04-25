@@ -106,7 +106,7 @@ theorem History.isExectuable_cons {M : @PreModel P} (S : State M) a rest :
     ↔
     (   (History.isExecutable S rest = true)
       ∧ ((S.after rest) >>= fun T => (T.apply a)).isSome ) := by
-  simp [History.isExecutable, State.after]
+  simp only [isExecutable, State.after, Option.bind_eq_bind, iff_and_self]
   apply Option.isSome_of_isSome_bind
 
 theorem History.pre {M} {S : @State P M} {a : @Action M.N} {σ : @History M.N}
