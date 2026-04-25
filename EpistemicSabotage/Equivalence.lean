@@ -226,10 +226,14 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ {
     ↔
     HState.eval ⟨S, σ, h⟩ φ := by
   induction φ generalizing σ h inc
-  · simp [GState.eval, HState.eval]
+  case top => simp [GState.eval, HState.eval]
+  case atom =>
+    simp [GState.eval, HState.eval]
     simp [reach_same_loc, HState.loc]
-  · simp_all [GState.eval, HState.eval]
-  · simp_all [GState.eval, HState.eval]
+  case neg =>
+    simp_all [GState.eval, HState.eval]
+  case conj =>
+    simp_all [GState.eval, HState.eval]
   case mov φ IH =>
     simp_all only [forall_true_left, GState.eval, HState.eval]
     constructor

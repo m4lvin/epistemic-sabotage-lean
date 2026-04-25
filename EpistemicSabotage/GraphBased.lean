@@ -228,6 +228,7 @@ theorem GState.apply_del_κ {G : GState M} {x y : M.N} {G' : GState M}
 
 /-- Graph-based semantics -/
 def GState.eval {M : @PreModel P} (G : @GState P M) : @Form P → Prop
+  | .top => True
   | .atom p => M.V p G.1.2
   | .neg φ => ¬ eval G φ
   | .conj φ₁ φ₂ => eval G φ₁ ∧ eval G φ₂
@@ -252,7 +253,8 @@ def State.evalAsGState {M} (S₀ : @State P M) : @Form P → Prop := GState.eval
 /-- Model checker for the graph-based semantics. -/
 instance GState.eval_dec {P M G} φ : Decidable (@GState.eval P M G φ) := by
   cases φ
-  · apply Bool.decEq
+  case top => exact instDecidableTrue
+  case atom => apply Bool.decEq
   case neg φ =>
     have IH := @eval_dec P M G φ
     exact instDecidableNot

@@ -10,6 +10,7 @@ variable {P : Type}
 
 /-- Formulas -/
 inductive Form : Type
+| top : Form
 | atom : P → Form
 | neg : Form → Form
 | conj : Form → Form → Form
@@ -22,6 +23,9 @@ def Form.imp (φ : @Form P) (φ2 : @Form P) := Form.neg (.conj φ (.neg φ2))
 prefix:80 "~" => Form.neg
 infixr:75 " ⋀ " => Form.conj
 infixr:70 " ⇒ " => Form.imp
+
+instance : Top (@Form P)  := ⟨.top⟩
+instance : Bot (@Form P)  := ⟨~ .top⟩
 
 -- modal operators:
 def Form.movBox (φ : @Form P) : @Form P := .neg (.mov (.neg φ))

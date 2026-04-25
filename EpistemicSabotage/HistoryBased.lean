@@ -181,6 +181,7 @@ def HState.eval {M : @PreModel P} (H : @HState P M) (φ : @Form P) : Prop :=
   match H with
   | ⟨S₀, σ, h⟩ =>
     match φ with
+    | .top => True
     | .atom p => M.V p H.loc = true
     | .neg φ => ¬ eval H φ
     | .conj φ₁ φ₂ => eval H φ₁ ∧ eval H φ₂
@@ -201,6 +202,17 @@ theorem HState.eval_delBox (S₀ : @State P M) (σ : History) h :
     HState.eval ⟨S₀, σ, h⟩ (▪φ) ↔ ∀ x y h', HState.eval ⟨S₀, .del  x y :: σ, h'⟩ φ := by
   unfold Form.delBox
   grind [HState.eval]
+
+theorem HState.eval_movBox (S₀ : @State P M) (σ : History) h :
+    HState.eval ⟨S₀, σ, h⟩ (□φ) ↔ ∀ x y h', HState.eval ⟨S₀, .move  x y :: σ, h'⟩ φ := by
+  unfold Form.movBox
+  grind [HState.eval]
+
+theorem HState.know_then_true {S₀ : @State P M} {σ : History} {h} {φ} :
+    HState.eval ⟨S₀, σ, h⟩ (.K φ) → HState.eval ⟨S₀, σ, h⟩ φ := by
+  intro know
+  simp only [eval] at know
+  exact know ⟨σ,h⟩ (equiv_refl ⟨σ, h⟩)
 
 /-- Initial history state. -/
 def State.toHState {M} (S₀ : @State P M) : @HState P M := ⟨S₀, [], by simp⟩
@@ -299,7 +311,8 @@ termination_by
 /-- This implements the model checker so we can evaluate examples. -/
 instance HState.eval_dec {P M H} φ : Decidable (@HState.eval P M H φ) := by
   cases φ <;> simp_all only [eval]
-  · apply Bool.decEq
+  case top => exact instDecidableTrue
+  case atom => apply Bool.decEq
   case neg φ =>
     have IH := @eval_dec P M H φ
     exact instDecidableNot
