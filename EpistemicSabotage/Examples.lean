@@ -117,3 +117,34 @@ example : ¬ @equiv _ _ pS₀
 example :
     pS₀♯[ .del 1 2, .move 0 1, .del 2 3 ]
   = pS₀♯[ .del 2 3, .move 0 1, .del 1 2 ] := by rfl
+
+/-! ## Knowledge is not preserved by moves -/
+
+/-- Seven vertices, each satisfying a unique atomic proposition. -/
+def sevenModel : @PreModel Nat where
+  N := Fin 7
+  N_decEq := by exact instDecidableEqOfLawfulBEq
+  N_fin := Fin.fintype _
+  V := fun n p => n == p
+
+/-- The relation `0 <- 1 <- 2 <- 3 -> 4 -> 5 -> 6` -/
+def sevenRel : Relation (Fin 7) := {(1,0), (2,1), (3,2), (3,4), (4,5), (5,6)}
+
+/-- Initial state with `2` as starting location and `fiveRel`. -/
+def sS₀ : State sevenModel := ⟨sevenRel, (3 : Fin 7)⟩
+
+instance : OfNat sevenModel.N k := ⟨Fin.ofNat 7 k⟩
+
+#guard sS₀♯[.del 1 0] ⊧ 𝕂 ◇ ◇ ◇ (⊤ : @Form Nat)
+
+#guard sS₀♯[.del 1 0] ⊧ ~ ◇ 𝕂 ◇ ◇ (⊤ : @Form Nat)
+
+set_option linter.style.nativeDecide false in
+theorem invalid_know_move_then_move_know :
+    ¬ ∀ φ : @Form Nat, Form.historyValid (𝕂 ◇ φ ⇒ ◇ 𝕂 φ) := by
+  unfold Form.historyValid
+  push_neg
+  use ◇ ◇ ⊤
+  use sevenModel, ⟨sS₀, [.del 1 0], by decide⟩
+  rw [HState.eval_imp]
+  native_decide -- ;-)
