@@ -1,21 +1,23 @@
 import EpistemicSabotage.HistoryBased
+import EpistemicSabotage.GraphBased
 
 /-! # SabokCheck — Model Checker for Epistemic Sabotage Modal Logic
 
 This executable reads a file describing a graph model, a starting node,
 a history of moves/deletions, and one or more queries (formulas).
 It then checks each formula using the `Decidable` instances from the library.
--/
 
-/-- Trim whitespace from a string, returning a `String`. -/
-private def strim (s : String) : String := s.trimAscii.toString
+Usage:
+  sabokcheck --history <input-file>
+  sabokcheck --graph   <input-file>
+-/
 
 /-! ## Formula Parser -/
 
 open Form in
 /-- Parse a formula string into a `Form String`.
 
-Syntax (recursive‐descent, right‐to‐left for unary prefix operators):
+Syntax (recursive-descent, right-too-left for unary prefix operators):
 - `T`          → `Form.top`
 - `F`          → `⊥` (= `~ ⊤`)
 - `~ φ`        → `Form.neg φ`
@@ -29,65 +31,44 @@ Syntax (recursive‐descent, right‐to‐left for unary prefix operators):
 - `( φ -> ψ )` → implication (encoded via neg/conj)
 - alphanumeric token → `Form.atom token`
 
-Atoms are single‐character tokens (letters or digits) that are not reserved.
+Atoms are single-character tokens (letters or digits) that are not reserved.
 Reserved tokens: `T` (top), `F` (bottom), `K` (knowledge), `D` (used in `<D>`, `[D]`).
 -/
 partial def parseForm (s : String) : Option (@Form String) := do
-  let (f, rest) ← parseExpr (strim s).toList
+  let (f, rest) ← go s.trimAscii.toString.toList
   if rest.all Char.isWhitespace then some f else none
 where
-  skipWS : List Char → List Char
-    | c :: cs => if c.isWhitespace then skipWS cs else c :: cs
-    | [] => []
-  parseExpr (cs : List Char) : Option (@Form String × List Char) := do
-    let cs := skipWS cs
+  go (cs : List Char) : Option (@Form String × List Char) := do
+    let cs := cs.dropWhile Char.isWhitespace
     match cs with
     | [] => none
     | 'T' :: rest => some (.top, rest)
     | 'F' :: rest => some (.neg .top, rest)
-    | '~' :: rest => do
-        let (φ, rest') ← parseExpr rest
-        return (.neg φ, rest')
-    | 'K' :: rest => do
-        let (φ, rest') ← parseExpr rest
-        return (.K φ, rest')
-    | '<' :: 'D' :: '>' :: rest => do
-        let (φ, rest') ← parseExpr rest
-        return (.del φ, rest')
-    | '<' :: '>' :: rest => do
-        let (φ, rest') ← parseExpr rest
-        return (.mov φ, rest')
-    | '[' :: 'D' :: ']' :: rest => do
-        let (φ, rest') ← parseExpr rest
-        return (.delBox φ, rest')
-    | '[' :: ']' :: rest => do
-        let (φ, rest') ← parseExpr rest
-        return (.movBox φ, rest')
+    | '~' :: rest => let (φ, r) ← go rest; return (.neg φ, r)
+    | 'K' :: rest => let (φ, r) ← go rest; return (.K φ, r)
+    | '<' :: 'D' :: '>' :: rest => let (φ, r) ← go rest; return (.del φ, r)
+    | '<' :: '>' :: rest        => let (φ, r) ← go rest; return (.mov φ, r)
+    | '[' :: 'D' :: ']' :: rest => let (φ, r) ← go rest; return (.delBox φ, r)
+    | '[' :: ']' :: rest        => let (φ, r) ← go rest; return (.movBox φ, r)
     | '(' :: rest => do
-        let (φ, rest') ← parseExpr rest
-        let rest' := skipWS rest'
-        match rest' with
-        | '&' :: rest'' => do
-            let (ψ, rest''') ← parseExpr rest''
-            let rest''' := skipWS rest'''
-            match rest''' with
-            | ')' :: rest'''' => return (.conj φ ψ, rest'''')
-            | _ => none
-        | '|' :: rest'' => do
-            let (ψ, rest''') ← parseExpr rest''
-            let rest''' := skipWS rest'''
-            match rest''' with
-            | ')' :: rest'''' => return (.neg (.conj (.neg φ) (.neg ψ)), rest'''')
-            | _ => none
-        | '-' :: '>' :: rest'' => do
-            let (ψ, rest''') ← parseExpr rest''
-            let rest''' := skipWS rest'''
-            match rest''' with
-            | ')' :: rest'''' => return (.imp φ ψ, rest'''')
-            | _ => none
-        | ')' :: rest'' => return (φ, rest'')
+        let (φ, rest) ← go rest
+        let rest := rest.dropWhile Char.isWhitespace
+        match rest with
+        | '&' :: rest =>
+            let (ψ, rest) ← go rest
+            let rest := rest.dropWhile Char.isWhitespace
+            match rest with | ')' :: rest => return (.conj φ ψ, rest) | _ => none
+        | '|' :: rest =>
+            let (ψ, rest) ← go rest
+            let rest := rest.dropWhile Char.isWhitespace
+            match rest with
+            | ')' :: rest => return (.neg (.conj (.neg φ) (.neg ψ)), rest) | _ => none
+        | '-' :: '>' :: rest =>
+            let (ψ, rest) ← go rest
+            let rest := rest.dropWhile Char.isWhitespace
+            match rest with | ')' :: rest => return (.imp φ ψ, rest) | _ => none
+        | ')' :: rest => return (φ, rest)
         | _ => none
-    -- atom: a single alphanumeric character that is not reserved (K, T, F, D)
     | c :: rest =>
         if (c.isAlpha || c.isDigit) && c != 'K' && c != 'T' && c != 'F' && c != 'D' then
           some (.atom (String.singleton c), rest)
@@ -104,49 +85,33 @@ structure InputFile where
   history : List (String × Nat × Nat)
   queries : List String
 
-/-- Trim and split a string by newlines, dropping empty lines. -/
-def splitLines (s : String) : List String :=
-  (s.splitOn "\n").map strim |>.filter (· ≠ "")
+private def trim (s : String) : String := s.trimAscii.toString
 
-/-- Parse a node line like "1:p,q" or "3:" or "4" -/
-def parseNodeLine (line : String) : Option (Nat × List String) := do
-  let parts := line.splitOn ":"
-  match parts with
-  | [numStr] => do
-      let n ← (strim numStr).toNat?
-      return (n, [])
-  | [numStr, atomStr] => do
-      let n ← (strim numStr).toNat?
-      let atomStr' := strim atomStr
-      let atoms := if atomStr'.isEmpty then []
-                   else (atomStr'.splitOn ",").map strim |>.filter (· ≠ "")
-      return (n, atoms)
+/-- Parse a node line like `1:p,q` or `3:` or `4`. -/
+private def parseNodeLine (line : String) : Option (Nat × List String) := do
+  match line.splitOn ":" with
+  | [numStr] => return (← (trim numStr).toNat?, [])
+  | [numStr, atomStr] =>
+      let atoms := if (trim atomStr).isEmpty then []
+                   else (atomStr.splitOn ",").map trim |>.filter (· ≠ "")
+      return (← (trim numStr).toNat?, atoms)
   | _ => none
 
-/-- Parse a link line like "1->2" -/
-def parseLinkLine (line : String) : Option (Nat × Nat) := do
-  let parts := line.splitOn "->"
-  match parts with
-  | [aStr, bStr] => do
-      let a ← (strim aStr).toNat?
-      let b ← (strim bStr).toNat?
-      return (a, b)
+/-- Parse a link line like `1->2`. -/
+private def parseLinkLine (line : String) : Option (Nat × Nat) := do
+  match line.splitOn "->" with
+  | [a, b] => return (← (trim a).toNat?, ← (trim b).toNat?)
   | _ => none
 
-/-- Parse a history line like "move 1 2" or "del 3 4" -/
-def parseHistLine (line : String) : Option (String × Nat × Nat) := do
-  let parts := line.splitOn " " |>.filter (· ≠ "")
-  match parts with
-  | [kind, aStr, bStr] => do
-      let a ← (strim aStr).toNat?
-      let b ← (strim bStr).toNat?
-      return (strim kind, a, b)
+/-- Parse a history line like `move 1 2` or `del 3 4`. -/
+private def parseHistLine (line : String) : Option (String × Nat × Nat) := do
+  match (line.splitOn " ").filter (· ≠ "") with
+  | [kind, a, b] => return (trim kind, ← (trim a).toNat?, ← (trim b).toNat?)
   | _ => none
 
 /-- Parse the full input file. -/
 def parseInputFile (contents : String) : Option InputFile := do
-  let contents := contents.replace "\r\n" "\n"
-  let lines := splitLines contents
+  let lines := ((contents.replace "\r\n" "\n").splitOn "\n").map trim |>.filter (· ≠ "")
   let mut section_ := ""
   let mut nodes : List (Nat × List String) := []
   let mut links : List (Nat × Nat) := []
@@ -154,81 +119,57 @@ def parseInputFile (contents : String) : Option InputFile := do
   let mut history : List (String × Nat × Nat) := []
   let mut queries : List String := []
   for line in lines do
-    if line == "NODES" then
-      section_ := "NODES"
-    else if line == "LINKS" then
-      section_ := "LINKS"
-    else if line == "START" then
-      section_ := "START"
-    else if line == "HISTORY" then
-      section_ := "HISTORY"
-    else if line == "QUERY" then
-      section_ := "QUERY"
+    if line ∈ ["NODES", "LINKS", "START", "HISTORY", "QUERY"] then
+      section_ := line
     else
       match section_ with
-      | "NODES" =>
-          match parseNodeLine line with
-          | some n => nodes := nodes ++ [n]
-          | none => return ← none
-      | "LINKS" =>
-          match parseLinkLine line with
-          | some l => links := links ++ [l]
-          | none => return ← none
-      | "START" =>
-          match (strim line).toNat? with
-          | some n => start_ := some n
-          | none => return ← none
-      | "HISTORY" =>
-          match parseHistLine line with
-          | some h => history := history ++ [h]
-          | none => return ← none
-      | "QUERY" =>
-          queries := queries ++ [line]
-          section_ := ""
+      | "NODES"   => nodes   := nodes   ++ [← parseNodeLine line]
+      | "LINKS"   => links   := links   ++ [← parseLinkLine line]
+      | "START"   => start_  := some (← (trim line).toNat?)
+      | "HISTORY" => history := history ++ [← parseHistLine line]
+      | "QUERY"   => queries := queries ++ [line]; section_ := ""
       | _ => return ← none
-  let s ← start_
-  return { nodes, links, start := s, history, queries }
+  return { nodes, links, start := ← start_, history, queries }
 
-/-! ## Building the model and evaluating -/
+/-! ## Building the model -/
 
-/-- Build a `PreModel` with `Fin n` as node type and `String` as atom type.
-Each node `i` automatically satisfies atom `toString i`,
-plus any atoms explicitly listed in the input. -/
-def mkPreModel (n : Nat)
-    (nodeAtoms : List (Nat × List String)) : @PreModel String where
+/-- Build a `PreModel` from node descriptions. -/
+def mkPreModel (n : Nat) (nodeAtoms : List (Nat × List String)) : @PreModel String where
   N := Fin n
   N_decEq := instDecidableEqFin n
   N_fin := Fin.fintype n
-  -- V takes (atomName : String) then (node : Fin n) → Bool
   V := fun atomName ⟨i, _⟩ =>
-    -- Node i satisfies atom "i" automatically (node identity)
     toString i == atomName ||
-    -- … or if it was explicitly listed
     nodeAtoms.any fun (j, atoms) => i == j && atoms.contains atomName
 
 /-- Build the initial relation from a list of edges. -/
 def mkRelation (n : Nat) (links : List (Nat × Nat)) : @Relation (Fin n) :=
   links.foldl (fun acc (a, b) =>
-    if ha : a < n then
-      if hb : b < n then
-        acc ∪ {(⟨a, ha⟩, ⟨b, hb⟩)}
-      else acc
-    else acc) ∅
+    if h : a < n ∧ b < n then acc ∪ {(⟨a, h.1⟩, ⟨b, h.2⟩)} else acc) ∅
 
 /-- Convert a history line to an `Action`. -/
 def mkAction (n : Nat) (kind : String) (a b : Nat) : Option (@Action (Fin n)) :=
-  if ha : a < n then
-    if hb : b < n then
-      match kind with
-      | "move" => some (.move ⟨a, ha⟩ ⟨b, hb⟩)
-      | "del" => some (.del ⟨a, ha⟩ ⟨b, hb⟩)
-      | _ => none
-    else none
-  else none
+  if ha : a < n then if hb : b < n then
+    match kind with
+    | "move" => some (.move ⟨a, ha⟩ ⟨b, hb⟩)
+    | "del"  => some (.del  ⟨a, ha⟩ ⟨b, hb⟩)
+    | _      => none
+  else none else none
 
-/-- Execute a list of actions in order on a state, returning the final HState.
-Actions are executed left-to-right; each new action is prepended to the history. -/
-def buildHState {M : @PreModel String} (S₀ : @State String M)
+/-- Parse the action list from the input. -/
+def parseActions (n : Nat) (raw : List (String × Nat × Nat)) :
+    Except String (List (@Action (Fin n))) := do
+  let mut out : List (@Action (Fin n)) := []
+  for (kind, a, b) in raw do
+    match mkAction n kind a b with
+    | some act => out := out ++ [act]
+    | none     => throw s!"Invalid history action: {kind} {a} {b}"
+  return out
+
+/-! ## Evaluation: history-based -/
+
+/-- Execute a list of actions on a state, building an `HState`. -/
+private def buildHState {M : @PreModel String} (S₀ : @State String M)
     (actions : List (@Action M.N)) : Option (@HState String M) :=
   go S₀ [] (by simp [History.isExecutable]) actions
 where
@@ -237,59 +178,77 @@ where
     match remaining with
     | [] => some ⟨S₀, σ, hExec⟩
     | a :: rest =>
-        let σ' : @History M.N := a :: σ
-        if h : History.isExecutable S₀ σ' then
-          go S₀ σ' h rest
-        else
-          none
+        if h : History.isExecutable S₀ (a :: σ) then go S₀ (a :: σ) h rest
+        else none
 
-/-- Run the model checker on a parsed input file.
-Returns a list of `(query_string, result_bool)` pairs. -/
-def runCheck (input : InputFile) : Except String (List (String × Bool)) := do
-  let nodeIds := input.nodes.map Prod.fst
-  if nodeIds.isEmpty then
-    throw "No nodes defined"
-  let n := nodeIds.foldl Nat.max 0 + 1
+private def evalHistory (input : InputFile) : Except String (List (String × Bool)) := do
+  let n := input.nodes.map Prod.fst |>.foldl Nat.max 0 |>.succ
   let M := mkPreModel n input.nodes
   let rel := mkRelation n input.links
   if hs : input.start < n then
     let S₀ : @State String M := ⟨rel, ⟨input.start, hs⟩⟩
-    let mut actions : List (@Action M.N) := []
-    for (kind, a, b) in input.history do
-      match mkAction n kind a b with
-      | some act => actions := actions ++ [act]
-      | none => throw s!"Invalid history action: {kind} {a} {b}"
+    let actions ← parseActions n input.history
     match buildHState S₀ actions with
     | none => throw "History is not executable from the given start state"
-    | some hstate =>
+    | some hstate => do
         let mut results : List (String × Bool) := []
         for q in input.queries do
-          match parseForm q with
-          | none => throw s!"Failed to parse formula: {q}"
-          | some φ =>
-              let result := @decide (HState.eval hstate φ) (HState.eval_dec φ)
-              results := results ++ [(q, result)]
+          let φ ← parseForm q |>.elim (throw s!"Failed to parse formula: {q}") pure
+          let result := @decide (HState.eval hstate φ) (HState.eval_dec φ)
+          results := results ++ [(q, result)]
         return results
-  else
-    throw s!"Start node {input.start} is out of range (max node id is {n - 1})"
+  else throw s!"Start node {input.start} is out of range (max node id is {n - 1})"
+
+/-! ## Evaluation: graph-based -/
+
+/-- Execute a list of actions on a `GState`. -/
+private def buildGState {M : @PreModel String} (S₀ : @State String M)
+    (actions : List (@Action M.N)) : Option (@GState String M) :=
+  go S₀.toGState actions
+where
+  go (G : @GState String M) : List (@Action M.N) → Option (@GState String M)
+    | []        => some G
+    | a :: rest => G.apply a >>= fun G' => go G' rest
+
+private def evalGraph (input : InputFile) : Except String (List (String × Bool)) := do
+  let n := input.nodes.map Prod.fst |>.foldl Nat.max 0 |>.succ
+  let M := mkPreModel n input.nodes
+  let rel := mkRelation n input.links
+  if hs : input.start < n then
+    let S₀ : @State String M := ⟨rel, ⟨input.start, hs⟩⟩
+    let actions ← parseActions n input.history
+    match buildGState S₀ actions with
+    | none => throw "History is not executable from the given start state"
+    | some gstate => do
+        let mut results : List (String × Bool) := []
+        for q in input.queries do
+          let φ ← parseForm q |>.elim (throw s!"Failed to parse formula: {q}") pure
+          let result := @decide (GState.eval gstate φ) (GState.eval_dec φ)
+          results := results ++ [(q, result)]
+        return results
+  else throw s!"Start node {input.start} is out of range (max node id is {n - 1})"
+
+/-! ## Entry point -/
+
+/-- The two supported semantics. -/
+inductive Mode | history | graph
 
 def main (args : List String) : IO UInt32 := do
-  match args with
-  | [filename] =>
-    let contents ← IO.FS.readFile filename
-    match parseInputFile contents with
-    | none =>
-        IO.eprintln "Error: Failed to parse input file."
+  let (mode, filename) ← match args with
+    | ["--history", f] => pure (Mode.history, f)
+    | ["--graph", f]   => pure (Mode.graph, f)
+    | [f]              => pure (Mode.history, f) -- default to history
+    | _ =>
+        IO.eprintln "Usage: sabokcheck [--history|--graph] <input-file>"
         return 1
-    | some input =>
-        match runCheck input with
-        | .error msg =>
-            IO.eprintln s!"Error: {msg}"
-            return 1
-        | .ok results =>
-            for (_, result) in results do
-              IO.println (if result then "TRUE" else "FALSE")
-            return 0
-  | _ =>
-      IO.eprintln "Usage: sabokcheck <input-file>"
-      return 1
+  let contents ← IO.FS.readFile filename
+  let input ← match parseInputFile contents with
+    | some i => pure i
+    | none   => IO.eprintln "Error: Failed to parse input file."; return 1
+  let check := match mode with | .history => evalHistory | .graph => evalGraph
+  match check input with
+  | .error e => IO.eprintln s!"Error: {e}"; return 1
+  | .ok results =>
+    for (_, result) in results do
+      IO.println (if result then "TRUE" else "FALSE")
+    return 0
