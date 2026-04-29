@@ -130,7 +130,7 @@ def sevenModel : @PreModel Nat where
 /-- The relation `0 <- 1 <- 2 <- 3 -> 4 -> 5 -> 6` -/
 def sevenRel : Relation (Fin 7) := {(1,0), (2,1), (3,2), (3,4), (4,5), (5,6)}
 
-/-- Initial state with `2` as starting location and `fiveRel`. -/
+/-- Initial state with `3` as starting location and `fiveRel`. -/
 def sS₀ : State sevenModel := ⟨sevenRel, (3 : Fin 7)⟩
 
 instance : OfNat sevenModel.N k := ⟨Fin.ofNat 7 k⟩
