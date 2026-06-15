@@ -5,6 +5,7 @@ theorem no_forgetting_del {P} {φ : @Form P} :
   intro M H
   rw [HState.eval_imp]
   intro knows_box -- lhs
+  rcases H with ⟨S₀,⟨σ,h⟩⟩
   rw [HState.eval_delBox]
   intro x y h' -- Suppose any deletion xy happens after `H.σ`.
   simp only [HState.eval]
@@ -27,6 +28,7 @@ theorem no_forgetting_move {P} {φ : @Form P} :
   intro M H
   rw [HState.eval_imp]
   intro knows_box -- lhs
+  rcases H with ⟨S₀,⟨σ,h⟩⟩
   rw [HState.eval_movBox]
   intro x y h' -- Suppose any move xy happens after `H.σ`.
   simp only [HState.eval]

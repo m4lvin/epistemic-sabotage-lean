@@ -11,14 +11,12 @@ variable {P : Type}
 
 /-! ## History States -/
 
-/-- A *history state* is an initial `State` called `S₀` with an exectuable `History` called `σ`. -/
+/-- A *history state* consists of an initial `State` and a `ValidHist` for that state. -/
 structure HState M where
   /-- The initial state. -/
   S₀ : @State P M
-  /-- The history. -/
-  σ : @History M.N
-  /-- Proof that the history is executable. -/
-  isExec : σ.isExecutable S₀
+  /-- The valid history. -/
+  σ : S₀.ValidHist
 
 /-- The current `State` after the history is executed. -/
 @[grind .]
@@ -179,7 +177,7 @@ theorem equiv_then_same_loc {S : State M} {σ h τ h'} :
 /-- History-based Semantics -/
 def HState.eval {M : @PreModel P} (H : @HState P M) (φ : @Form P) : Prop :=
   match H with
-  | ⟨S₀, σ, h⟩ =>
+  | ⟨S₀, ⟨σ, h⟩⟩ =>
     match φ with
     | .top => True
     | .atom p => M.V H.loc p = true
@@ -196,6 +194,7 @@ instance instSemanticsHState {M : @PreModel P} : @Semantics P (@HState P M) := �
 
 theorem HState.eval_imp :
     HState.eval H (φ1 ⇒ φ2) ↔ (HState.eval H φ1 → HState.eval H φ2) := by
+  rcases H with ⟨S₀,⟨σ,_⟩⟩
   simp [HState.eval, Form.imp]
 
 theorem HState.eval_delBox (S₀ : @State P M) (σ : History) h :
@@ -310,22 +309,23 @@ termination_by
 
 /-- This implements the model checker so we can evaluate examples. -/
 instance HState.eval_dec {P M H} φ : Decidable (@HState.eval P M H φ) := by
+  rcases H with ⟨S₀,⟨σ,h⟩⟩
   cases φ <;> simp_all only [eval]
   case top => exact instDecidableTrue
   case atom => apply Bool.decEq
   case neg φ =>
-    have IH := @eval_dec P M H φ
+    have IH := @eval_dec P M ⟨S₀,⟨σ,h⟩⟩ φ
     exact instDecidableNot
   case conj φ1 φ2 =>
-    have IH1 := @eval_dec P M H φ1
-    have IH2 := @eval_dec P M H φ2
+    have IH1 := @eval_dec P M ⟨S₀,⟨σ,h⟩⟩ φ1
+    have IH2 := @eval_dec P M ⟨S₀,⟨σ,h⟩⟩ φ2
     exact instDecidableAnd
   case mov φ =>
     apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro x
     apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro y
-    by_cases History.isExecutable H.S₀ (Action.move x y :: H.σ)
+    by_cases History.isExecutable S₀ (Action.move x y :: σ)
     · simp_all only [exists_true_left]; apply eval_dec φ
     · apply isFalse; grind
   case del φ =>
@@ -333,14 +333,14 @@ instance HState.eval_dec {P M H} φ : Decidable (@HState.eval P M H φ) := by
     intro x
     apply @Fintype.decidableExistsFintype _ _ ?_ M.N_fin
     intro y
-    by_cases History.isExecutable H.S₀ (Action.del x y :: H.σ)
+    by_cases History.isExecutable S₀ (Action.del x y :: σ)
     · simp_all only [exists_true_left]; apply eval_dec φ
     · apply isFalse; grind
   case K φ =>
     have IH := fun H => @eval_dec P M H φ
     apply @decidable_of_iff _
-      (∀ (vτ_equ : { vτ : H.S₀.ValidHist  // equiv ⟨H.σ, H.isExec⟩ vτ }),
-        HState.eval ⟨H.S₀, vτ_equ.val.val, vτ_equ.val.prop⟩ φ) ?_ ?_
+      (∀ (vτ_equ : { vτ : S₀.ValidHist  // equiv ⟨σ, h⟩ vτ }),
+        HState.eval ⟨S₀, vτ_equ.val.val, vτ_equ.val.prop⟩ φ) ?_ ?_
     · aesop
     · apply @Fintype.decidableForallFintype _ _ _ ?_
       apply Fintype.subtype _

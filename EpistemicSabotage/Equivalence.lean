@@ -15,8 +15,8 @@ variable {P : Type}
 def HState.to_GState {M : @PreModel P} (H : HState M) : GState M :=
   ⟨ now H
   , have := M.N_decEq
-    (equiv_all ⟨H.2,H.3⟩).image (fun τ => (now ⟨H.1,τ.1,τ.2⟩).1)
-  , by simp only [Finset.mem_image]; refine ⟨⟨H.2,H.3⟩, by simp [← equiv_all_spec], by simp⟩ ⟩
+    (equiv_all H.2).image (fun τ => (now ⟨H.1,τ.1,τ.2⟩).1)
+  , by simp only [Finset.mem_image]; refine ⟨H.2, by simp [← equiv_all_spec], by simp⟩ ⟩
 
 theorem reach_same_loc {M : @PreModel P} {S : State M} inc {σ h} :
     (GState.afterV ⟨S, {S.1}, inc⟩ ⟨σ, h⟩).1.2 = (now ⟨S,σ,h⟩).2 := by
@@ -204,7 +204,7 @@ theorem epistemic_witness {M : @PreModel P} {G : GState M} S₀ (σ : S₀.Valid
           simp [State.after]
         rcases h : S₀.after τ₀.val with _|⟨S⟩ <;> simp_all
         -- Since (x', y') is in R₀, which is the first component of S, del should be executable.
-        have h_del_exec : (x', y') ∈ (‹State M›).1 := by grind
+        have h_del_exec : (x', y') ∈ S.1 := by rcases τ₀ with ⟨τ₀,h_τ₀⟩; grind
         cases S; simp_all [State.apply]
       refine ⟨⟨.del x' y' :: τ₀.1, h_exec⟩, ?_, ?_⟩
       · rw [now_cons_fst_del, h_now_eq, hR_eq]
