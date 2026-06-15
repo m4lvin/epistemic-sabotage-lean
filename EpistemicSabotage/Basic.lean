@@ -51,7 +51,7 @@ structure PreModel where
   N : Type
   N_decEq : DecidableEq N
   N_fin : Fintype N
-  V : @Valuation N P
+  V : @Valuation P N
 
 instance Model.instBEqProdN {M : @PreModel P} : BEq (M.N × M.N) := by
   have := M.N_decEq; exact instBEqProd

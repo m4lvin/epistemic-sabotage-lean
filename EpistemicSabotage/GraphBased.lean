@@ -229,7 +229,7 @@ theorem GState.apply_del_κ {G : GState M} {x y : M.N} {G' : GState M}
 /-- Graph-based semantics -/
 def GState.eval {M : @PreModel P} (G : @GState P M) : @Form P → Prop
   | .top => True
-  | .atom p => M.V p G.1.2
+  | .atom p => M.V G.1.2 p
   | .neg φ => ¬ eval G φ
   | .conj φ₁ φ₂ => eval G φ₁ ∧ eval G φ₂
   | .mov φ => ∃ x y G', (G.apply (.move x y) = .some G') ∧ eval G' φ

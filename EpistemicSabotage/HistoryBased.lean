@@ -58,7 +58,7 @@ def equiv {M : @PreModel P} {S₀ : State M} : S₀.ValidHist → S₀.ValidHist
   | ⟨.del  x y :: σ, h1⟩, ⟨.del  x' y' :: τ, h2⟩ => equiv ⟨σ, pre h1⟩ ⟨τ, pre h2⟩
                                                     ∧   HState.see ⟨S₀, .del x  y  :: σ, h1⟩
                                                       = HState.see ⟨S₀, .del x' y' :: τ, h2⟩
-  -- Following cases are missing in paper.
+  -- Following cases are implicit (by minimality) in paper.
   | ⟨[], _⟩, ⟨ _ :: _, _⟩ => False
   | ⟨_ :: _, _⟩, ⟨ [], _⟩ => False
   | ⟨.move _ _ :: _, _⟩, ⟨ .del  _ _ :: _, _⟩ => False
@@ -106,8 +106,8 @@ theorem equiv_trans {M : @PreModel P} {S₀ : State M} {ρ σ τ : S₀.ValidHis
 termination_by σ.val.length
 
 /-- The `equiv` is an equivalence relation. -/
-theorem equiv_Equivalence {M : @PreModel P} {S₀ : State M} : Equivalence (@equiv P M S₀) := by
-  refine ⟨equiv_refl, equiv_symm, equiv_trans⟩
+theorem equiv_Equivalence {M : @PreModel P} {S₀ : State M} : Equivalence (@equiv P M S₀) :=
+  ⟨equiv_refl, equiv_symm, equiv_trans⟩
 
 @[simp]
 theorem equiv_nil : equiv ⟨[], h⟩ τ ↔ τ = ⟨[],h⟩ := by
@@ -182,7 +182,7 @@ def HState.eval {M : @PreModel P} (H : @HState P M) (φ : @Form P) : Prop :=
   | ⟨S₀, σ, h⟩ =>
     match φ with
     | .top => True
-    | .atom p => M.V p H.loc = true
+    | .atom p => M.V H.loc p = true
     | .neg φ => ¬ eval H φ
     | .conj φ₁ φ₂ => eval H φ₁ ∧ eval H φ₂
     | .mov φ => ∃ x y h', eval ⟨S₀, .move x y :: σ, h'⟩ φ
@@ -233,21 +233,21 @@ open History in
 def equiv_all {M : @PreModel P} {S₀ : State M} : S₀.ValidHist → Finset S₀.ValidHist
   | ⟨[], h⟩ => {⟨[], h⟩}
   | ⟨.move x y :: σ, h1⟩ =>
-      (equiv_all ⟨σ, pre h1⟩).attach.biUnion (fun τ =>
-        if h : History.isExecutable S₀ (Action.move x y :: τ.val.val)
+      (equiv_all ⟨σ, pre h1⟩).biUnion (fun τ =>
+        if h : History.isExecutable S₀ (Action.move x y :: τ.val)
         then
-          if (HState.see ⟨S₀, .move x y :: σ, h1⟩ = HState.see ⟨S₀, .move x y :: τ.val.val, h⟩)
-          then { ⟨.move x y :: τ.val.val, h⟩ }
+          if (HState.see ⟨S₀, .move x y :: σ, h1⟩ = HState.see ⟨S₀, .move x y :: τ.val, h⟩)
+          then { ⟨.move x y :: τ.val, h⟩ }
           else ∅
         else ∅)
   | ⟨.del x y :: σ, h1⟩ =>
-      (equiv_all ⟨σ, pre h1⟩).attach.biUnion (fun τ =>
+      (equiv_all ⟨σ, pre h1⟩).biUnion (fun τ =>
         M.N_fin.elems.biUnion (fun x' =>
           M.N_fin.elems.biUnion (fun y' =>
-            if h2 : History.isExecutable S₀ (Action.del x' y' :: τ.val.val)
+            if h2 : History.isExecutable S₀ (Action.del x' y' :: τ.val)
             then
-              if (HState.see ⟨S₀, .del x y :: σ, h1⟩ = HState.see ⟨S₀, .del x' y' :: τ.val.val, h2⟩)
-              then { ⟨.del x' y' :: τ.val.val, h2⟩ }
+              if (HState.see ⟨S₀, .del x y :: σ, h1⟩ = HState.see ⟨S₀, .del x' y' :: τ.val, h2⟩)
+              then { ⟨.del x' y' :: τ.val, h2⟩ }
               else ∅
             else ∅)))
 termination_by
@@ -272,7 +272,7 @@ theorem equiv_all_spec {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHis
     case move.del => simp [equiv, equiv_all]; grind
     case del.move => simp [equiv, equiv_all]; grind
     case move.move =>
-      simp only [equiv, equiv_all, Finset.mem_biUnion, Finset.mem_attach, true_and, Subtype.exists]
+      simp only [equiv, equiv_all, Finset.mem_biUnion]
       have IH := @equiv_all_spec M S₀ ⟨σ, History.pre σ_isExec⟩ ⟨τ, History.pre τ_isExec⟩
       rw [IH]
       clear IH
@@ -287,7 +287,7 @@ theorem equiv_all_spec {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHis
           · grind
         · simp_all
     case del.del x1 y1 x2 y2 =>
-      simp only [equiv, equiv_all, Finset.mem_biUnion, Finset.mem_attach, true_and, Subtype.exists]
+      simp only [equiv, equiv_all, Finset.mem_biUnion]
       have IH := @equiv_all_spec M S₀ ⟨σ, History.pre σ_isExec⟩ ⟨τ, History.pre τ_isExec⟩
       rw [IH]
       clear IH
