@@ -138,7 +138,7 @@ def mkPreModel (n : Nat) (nodeAtoms : List (Nat × List String)) : @PreModel Str
   N := Fin n
   N_decEq := instDecidableEqFin n
   N_fin := Fin.fintype n
-  V := fun atomName ⟨i, _⟩ =>
+  V := fun ⟨i, _⟩ atomName =>
     toString i == atomName ||
     nodeAtoms.any fun (j, atoms) => i == j && atoms.contains atomName
 

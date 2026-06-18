@@ -19,7 +19,7 @@ which describes a line-graph of 20 nodes, does 3 deletions, and then checks
 that traveller still has a path to node 9 but does not know this.
 
 ```
-$ alias mytime = /usr/bin/time -f "%e seconds"
+$ alias mytime='/usr/bin/time -f "%e seconds"'
 $ mytime .lake/build/bin/sabokcheck --graph input-examples/large.txt
 TRUE
 FALSE
