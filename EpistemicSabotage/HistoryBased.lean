@@ -33,13 +33,13 @@ theorem now_cons :
   grind [State.after, now]
 
 /-- The still remaining edges. -/
-def HState.links {M : @PreModel P} : @HState P M → @Relation M.N := Prod.fst ∘ now
+def HState.links {M : @PreModel P} : @HState P M → Relation M.N := Prod.fst ∘ now
 
 /-- The current location of traveller. -/
 def HState.loc {M : @PreModel P} : @HState P M → M.N := Prod.snd ∘ now
 
 /-- Edges currently visible for traveller. -/
-def HState.see {M : @PreModel P} : @HState P M → @Relation M.N
+def HState.see {M : @PreModel P} : @HState P M → Relation M.N
   | H@⟨S, σ, h⟩ =>
       have := M.N_decEq
       (now H).1.filter (fun (x,y) => loc ⟨S, σ, h⟩ ∈ [x, y])

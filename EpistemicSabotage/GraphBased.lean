@@ -13,7 +13,7 @@ variable {P : Type}
 /-- A graph state is a `State` called `S`, a list `R` of possible relations including `S`. -/
 structure GState M where
   S : @State P M
-  κ : Finset (@Relation M.N)
+  κ : Finset (Relation M.N)
   inc : S.1 ∈ κ
 
 /-- Singleton graph state. -/
@@ -23,7 +23,7 @@ def State.toGState {M} (S₀ : @State P M) : @GState P M := ⟨S₀, {S₀.1}, b
 notation S "⋯" => State.toGState S
 
 /-- Which edges does traveller see here? -/
-def see {M : @PreModel P} : @State P M → @Relation M.N
+def see {M : @PreModel P} : @State P M → Relation M.N
   | ⟨E, s⟩ => have := M.N_decEq; E.filter (fun xy => s = xy.1 ∨ s = xy.2)
 
 /-- Def 15: Updating a `GState` with a single `Action`. -/

@@ -64,7 +64,7 @@ Notes:
 abbrev Relation N := Finset (N × N)
 
 /-- A state (for standard SML) for a model is a pair: current relation + current location. -/
-def State (M : @PreModel P) := @Relation M.N × M.N
+def State (M : @PreModel P) := Relation M.N × M.N
 
 /-- An action is either a move or a deletion. -/
 inductive Action {N : Type}

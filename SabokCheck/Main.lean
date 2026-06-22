@@ -143,7 +143,7 @@ def mkPreModel (n : Nat) (nodeAtoms : List (Nat × List String)) : @PreModel Str
     nodeAtoms.any fun (j, atoms) => i == j && atoms.contains atomName
 
 /-- Build the initial relation from a list of edges. -/
-def mkRelation (n : Nat) (links : List (Nat × Nat)) : @Relation (Fin n) :=
+def mkRelation (n : Nat) (links : List (Nat × Nat)) : Relation (Fin n) :=
   links.foldl (fun acc (a, b) =>
     if h : a < n ∧ b < n then acc ∪ {(⟨a, h.1⟩, ⟨b, h.2⟩)} else acc) ∅
 
