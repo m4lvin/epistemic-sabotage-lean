@@ -29,3 +29,9 @@ TRUE
 FALSE
 2.05 seconds
 ```
+## Input Format
+
+- TODO: change to only read in number of nodes, not names
+  (Currently renaming a node from 20 to 10020 slows things down a lot!)
+
+- TODO: explain input format here with example
