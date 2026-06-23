@@ -14,5 +14,6 @@
   "files.readonlyInclude": {
     "**/.elan/**": true,
     "**/.lake/**": true
-  }
+  },
+  "python-envs.defaultEnvManager": "ms-python.python:system"
 }
