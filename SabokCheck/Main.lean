@@ -75,6 +75,8 @@ where
         else
           none
 
+def f := "K<>[]F & <>K[]F"
+#eval f.trimAscii.toString.toList.dropWhile Char.isWhitespace
 /-! ## Input File Parser -/
 
 /-- A parsed input file. -/

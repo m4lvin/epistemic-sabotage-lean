@@ -1,26 +1,9 @@
 import os
 import matplotlib.pyplot as plt
 import subprocess
-import sys
 import json
 import time
 
-def draw_bargraph(example_names, benchmark_data, file_name="benchmark.png"):
-    # This function depends on the matplotlib version 3.11 and above
-    print(f"Creating the benchmark.png")
-    benchmark_data = dict(filter(lambda x: x[0] in ['graph', 'history'], benchmark_data.items()))
-    fig, ax = plt.subplots(figsize=(10, 6), layout='constrained')
-    res = ax.grouped_bar(benchmark_data, tick_labels=example_names, group_spacing=1, colors=['r', 'b'])
-    for container in res.bar_containers:
-        ax.bar_label(container, padding=2)
-    ax.set_ylabel('Execution Time(s)')
-    ax.set_title('Benchmark for sabokcheck')
-    ax.legend(loc='upper left', ncols=2)
-    ax.set_ylim(0,1.1)
-    # plt.show()
-
-    plt.savefig(file_name, dpi=300, bbox_inches='tight')
-    print(f"Done creating benchmark.png")
 
 def save_data(benchmark_data, file_name="benchmark-data.json"):
     print(f"Writing the benchmark results to {file_name}")
@@ -89,21 +72,11 @@ def main(exe_path='../.lake/build/bin/sabokcheck',
 
 if __name__ == "__main__":
     res = dict()
-    if len(sys.argv) > 1:
-        try:
-            exe_path = sys.argv[1]
-            test_path = sys.argv[2]
-            res = main(exe_path, test_path)
-        except Exception as e:
-            print(f"Error:{e}")
-            print("Usage: python3 main.py path/to/the/executable  path/to/the/folder/containg/test/inputs/for/bench/marking")
-    else:
-        res = main()
 
+    for i in range(4):
+        main(test_path=f"../input-examples/bench-ex-{i+1}")
 
-    if not os.path.isfile("benchmark-data.json"):
-        save_data(res)
-    else:
-        print("Json file already exists")
-
-    draw_bargraph(res['examples'], res['benchmark-data'])
+        if not os.path.isfile(f"benchmark-data-bench-ex-{i+1}.json"):
+            save_data(res, f"benchmark-data-bench-ex-{i+1}.json")
+        else:
+            print("Json file already exists")
