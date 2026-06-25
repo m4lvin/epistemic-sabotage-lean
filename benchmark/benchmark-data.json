@@ -1,1 +1,27 @@
-{"examples": ["four.txt", "expressiveness_pos.txt", "expressiveness_neg.txt", "large.txt", "counter-example-table-1-5.txt"], "benchmark-data": {"graph": [0.02519, 0.02484, 0.0256, 0.30609, 0.02531], "history": [0.1411, 0.02535, 0.02559, 0.79516, 0.02716], "res-graph": ["FALSE\nTRUE\n", "TRUE\n", "FALSE\n", "TRUE\nFALSE\n", "TRUE\n"], "res-history": ["FALSE\nTRUE\n", "TRUE\n", "FALSE\n", "TRUE\nFALSE\n", "TRUE\n"]}}
+{
+  "examples": [
+    "four.txt",
+    "expressiveness_pos.txt",
+    "expressiveness_neg.txt",
+    "large.txt",
+    "counter-example-table-1-5.txt"
+  ],
+  "benchmark-data": {
+    "graph": [0.02519, 0.02484, 0.0256, 0.30609, 0.02531],
+    "history": [0.1411, 0.02535, 0.02559, 0.79516, 0.02716],
+    "res-graph": [
+      "FALSE\nTRUE\n",
+      "TRUE\n",
+      "FALSE\n",
+      "TRUE\nFALSE\n",
+      "TRUE\n"
+    ],
+    "res-history": [
+      "FALSE\nTRUE\n",
+      "TRUE\n",
+      "FALSE\n",
+      "TRUE\nFALSE\n",
+      "TRUE\n"
+    ]
+  }
+}
