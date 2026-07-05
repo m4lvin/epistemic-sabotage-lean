@@ -22,24 +22,21 @@ def main(num_nodes, link_density, path, formula:str, form_iter:str, depth = 40):
       f.write(file_contents+"\n"+formula.format(iter = form_iter*deep)+"\n")
 
 
-def clear_examples(path):
-  for x in os.listdir(path): os.remove(path+f"/{x}")
+
 
 
 if __name__ == "__main__":
   # K[D]<>^*<>T -> [D]K <>^*\phi
   # K<D><>^*<>T & [D]~K <>^*<>T
-  # <D>(K<>(<D><>^*)[]F -> <>K(<D><>^*)[]F)
-  # (<>)^*~K~[]F
+  # <D>(K<>(<D>)^*[]F -> <>K(<D>)^*[]F)
+  # (<><D>)^*~K~[]F
 
-  #Observation : having <D>K<> as an iterator in the formula is bad for the model checker. Even (<D><>)^* slows down miserably.
+  #Observation : having <D>K<> as an iterator in the formula is bad for the model checker. Even (<D><>)^* slows down miserably. Nested K is bad.
 
-  #Hypothesis : Nested K is bad.
-
-  form_synt = {"formula-types":("(K[D]{iter}<>T -> [D]K{iter}<>T)", "(K<D>{iter}<>T & [D]~K {iter}<>T)", "<D>(K<>{iter}[]F -> <>K{iter}[]F)", "<D>{iter}~K~[]F" ), "iter" : ("<>", "<>",  "<D><>", "<>")}
-  num_node_list = (17, 21, 15, 16)
-  density_list = (0.2, 0.2, 0.17, 0.21)
-  for i in range(4):
+  form_synt = {"formula-types":("(K[D]{iter}<>T -> [D]K{iter}<>T)", "(K<D>{iter}<>T & [D]~K {iter}<>T)", "<D>(K<>{iter}[]F -> <>K{iter}[]F)", "<D><D>{iter}K<D>~K~[]F" ), "iter" : ("<>", "<>",  "<D>", "<>")}
+  num_node_list = (17, 21, 6, 10)
+  density_list = (0.2, 0.2, 0.34, 0.2)
+  for i in range(4)[3:]:
     path = os.path.abspath(os.path.expanduser(f"../input-examples/bench-ex-{i+1}"))
-    deque(map(lambda x: os.remove(f"{path}/{x}"), os.listdir(path)), maxlen=0) # to clear the bench-ex-i folders.
+    #  deque(map(lambda x: os.remove(f"{path}/{x}"), os.listdir(path)), maxlen=0) # to clear the bench-ex-i folders.
     main( num_node_list[i], density_list[i], path, form_synt["formula-types"][i], form_synt["iter"][i])
