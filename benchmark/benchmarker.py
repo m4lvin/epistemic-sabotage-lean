@@ -1,5 +1,4 @@
 import os
-import matplotlib.pyplot as plt
 import subprocess
 import json
 import time
@@ -88,9 +87,9 @@ def main(exe_path='../.lake/build/bin/sabokcheck',
 if __name__ == "__main__":
     res = dict()
 
-    for i in [3]:
+    for i in [0,1,2]:
 
-        # os.remove(f"benchmark-data-bench-ex-{i+1}.json") # use this to remove .json files
+        os.remove(f"benchmark-data-bench-ex-{i+1}.json") # use this to remove .json files
 
         if not os.path.isfile(f"benchmark-data-bench-ex-{i+1}.json"):
             res = main(test_path=f"../input-examples/bench-ex-{i+1}")

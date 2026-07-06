@@ -29,11 +29,11 @@ if __name__ == "__main__":
   # K[D]<>^*<>T -> [D]K <>^*\phi
   # K<D><>^*<>T & [D]~K <>^*<>T
   # <D>(K<>(<D>)^*[]F -> <>K(<D>)^*[]F)
-  # (<><D>)^*~K~[]F
+  # <D>)^*~K~[]F
 
   #Observation : having <D>K<> as an iterator in the formula is bad for the model checker. Even (<D><>)^* slows down miserably. Nested K is bad.
 
-  form_synt = {"formula-types":("(K[D]{iter}<>T -> [D]K{iter}<>T)", "(K<D>{iter}<>T & [D]~K {iter}<>T)", "<D>(K<>{iter}[]F -> <>K{iter}[]F)", "<D><D>{iter}K<D>~K~[]F" ), "iter" : ("<>", "<>",  "<D>", "<>")}
+  form_synt = {"formula-types":("(K[D]{iter}<>T -> [D]K{iter}<>T)", "(K<D>{iter}<>T & [D]~K {iter}<>T)", "<D>(K<>{iter}[]F -> <>K{iter}[]F)", "<D><D>{iter}K<D>[]F" ), "iter" : ("<>", "<>",  "<D>", "<>")}
   num_node_list = (17, 21, 6, 10)
   density_list = (0.2, 0.2, 0.34, 0.2)
   for i in range(4)[3:]:
