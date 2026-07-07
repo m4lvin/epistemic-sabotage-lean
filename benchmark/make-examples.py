@@ -29,7 +29,7 @@ if __name__ == "__main__":
   # K[D]<>^*<>T -> [D]K <>^*<>T
   # K<D><>^*<>T & [D]~K <>^*<>T
   # <D>(K<>(<D>)^*[]F -> <>K(<D>)^*[]F)
-  # <D><D>(<>)^*~K~[]F
+  # <D><D>(<>)^*K<D>[]F
 
   #Observation : having <D>K<> as an iterator in the formula is bad for the model checker. Even (<D><>)^* slows down miserably. Nested K is bad.
 
