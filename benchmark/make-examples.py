@@ -26,10 +26,10 @@ def main(num_nodes, link_density, path, formula:str, form_iter:str, depth = 40):
 
 
 if __name__ == "__main__":
-  # K[D]<>^*<>T -> [D]K <>^*\phi
+  # K[D]<>^*<>T -> [D]K <>^*<>T
   # K<D><>^*<>T & [D]~K <>^*<>T
   # <D>(K<>(<D>)^*[]F -> <>K(<D>)^*[]F)
-  # <D>)^*~K~[]F
+  # <D><D>(<>)^*~K~[]F
 
   #Observation : having <D>K<> as an iterator in the formula is bad for the model checker. Even (<D><>)^* slows down miserably. Nested K is bad.
 
