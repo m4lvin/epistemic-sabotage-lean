@@ -60,5 +60,5 @@ if __name__ == "__main__":
                 (r"$\blacklozenge(K \lozenge \blacklozenge^n \square \bot \rightarrow \lozenge K \blacklozenge^n \square \bot)$","<D>(K<>(<D>)^n[]F -> <>K(<D>)^n[]F)"),
                 (r"$\blacklozenge\blacklozenge\lozenge^n K \blacklozenge\square\bot$", "<D><D>(<>)^n K<D>[]F")
                 ]
-  for i in [0,1,2,3]:
+  for i in [3]:
     main(f"benchmark-data-bench-ex-{i+1}.json", plot_titles[i], True)

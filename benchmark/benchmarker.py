@@ -87,7 +87,7 @@ def main(exe_path='../.lake/build/bin/sabokcheck',
 if __name__ == "__main__":
     res = dict()
 
-    for i in [0,1,2]:
+    for i in [3]:
 
         os.remove(f"benchmark-data-bench-ex-{i+1}.json") # use this to remove .json files
 
