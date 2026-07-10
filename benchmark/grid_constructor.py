@@ -1,22 +1,31 @@
 from make_examples import create_nodes_and_links
 
-def make_grid(n:int, m:int):
-  links = map(lambda x: f"{x[0]}->{x[1]}", [(i, i+m) for j in range(0, (n-1)*m, m) for i in range(j, j+m)] + [(j, j+1) for i in range(0,n*m, m) for j in range(i, i+m-1 )])
-  nds = list(map(str, list(range(n*m))))
-  nds[n*m-1]= f"{n*m-1}:t"
-  return {'nodes':nds, 'links': list(links)}
+class Grid:
+  def __init__(self, n:int ,m:int, file_path) -> None:
+    # n by m grid
+    if n>1 and m>1 :
+      self.n = n
+      self.m = m
+      self.file_path = file_path
+    else:
+      raise Exception("Sides must be greater than equal to 2")
 
-def main(N:int, M:int, file_path):
-  file_content = create_nodes_and_links(make_grid, N, M)
-  file_content = file_content + '0' +"\n" + "\nQUERY\n" + "<><D>"*(N-1)+"<>"*(M-1)+ "K t"
-  with open(file_path, 'w') as f:
-    f.write(file_content)
+  def make_grid_dict(self):
+    links = map(lambda x: f"{x[0]}->{x[1]}", [(i, i + self.m) for j in range(0, (self.n-1)*self.m, self.m) for i in range(j, j + self.m)] + [(j, j+1) for i in range(0, self.n * self.m, self.m) for j in range(i, i+self.m-1 )])
+    nds = list(map(str, list(range(self.n * self.m))))
+    nds[self.n * self.m-1]= f"{self.n * self.m-1}:t"
+    return {'nodes':nds, 'links': list(links)}
 
+  def make_grid_txt(self):
+    file_content = create_nodes_and_links(self.make_grid_dict)
+    file_content = file_content + '0' +"\n" + "\nQUERY\n" + "<><D>"*(self.n-1)+"<>"*(self.m-1)+ "K t"
+    with open(self.file_path, 'w') as f:
+      f.write(file_content)
 
 if __name__ == '__main__':
-  # N by M grid
-  N = 3
-  M = 3
-  file_path = "../input-examples/grid.txt"
 
-  main(N, M, file_path)
+  N = 6
+  for i in range(2, N+1):
+    file_path = f"../input-examples/grid/grid-{i-2}.txt"
+    grd  = Grid(i, i, file_path)
+    grd.make_grid_txt()
