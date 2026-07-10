@@ -1,2 +1,3 @@
 /.lake
 dependencies.dot
+./benchmark/__pycache__
