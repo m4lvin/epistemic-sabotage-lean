@@ -89,16 +89,17 @@ class Benchmark:
 
 
 class MakePlot:
-  def __init__(self,g_data:list['float'], h_data:list['float'], file_name:str, plt_title:tuple[str,str]) -> None:
-    self.g_data = g_data
-    self.h_data = h_data
+  def __init__(self,json_data:dict, file_name:str, plt_title:tuple[str,str]) -> None:
+    self.g_data = json_data['benchmark-data']['graph']
+    self.h_data = json_data['benchmark-data']['history']
+    self.x_axis = [int(q.split('/')[-1].split('.')[0][3:]) for q in json_data['examples']]
     self.file_name = file_name
     self.plt_title = plt_title
 
 
   def build_plot_element(self, title:str):
-    plt.plot(self.g_data,color = 'red', linestyle='dashed', label="G Model Checking")
-    plt.plot(self.h_data, color = 'blue', linestyle='-.', label = "H Model Checking")
+    plt.plot(self.x_axis, self.g_data,color = 'red', linestyle='dashed', label="G Model Checking")
+    plt.plot(self.x_axis, self.h_data, color = 'blue', linestyle='-.', label = "H Model Checking")
     plt.legend()
     plt.grid(True, linestyle=':', alpha=0.3)
     plt.xlabel('Formula depth(n)')
@@ -135,9 +136,8 @@ def make_plot(json_path, plt_title:tuple[str, str], plt_show_or_savefig:bool):
   data = {}
   with open(json_path, 'r') as f:
     data = json.load(f)
-  graph_data = data['benchmark-data']['graph']
-  history_data = data['benchmark-data']['history']
-  pltr = MakePlot(graph_data, history_data, f"plots_png/{json_path.split('/')[-1]}.png", plt_title)
+
+  pltr = MakePlot(data,f"plots_png/{json_path.split('/')[-1]}.png", plt_title)
   pltr.make_plot(plt_show_or_savefig)
 
 
