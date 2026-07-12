@@ -120,10 +120,10 @@ def grid_init():
 
   print("The grid graphs can be found in:\n ../input-example/grid")
 
-  N = 6
+  N = 12
   for i in range(2, N+1):
-    file_path = f"../input-examples/grid/grid-{i-2}.txt"
-    grd  = Grid(i, i, file_path)
+    file_path = f"../input-examples/grid/grid-{3*i}.txt"
+    grd  = Grid(i,3, file_path)
     grd.make_grid_json()
 
 
