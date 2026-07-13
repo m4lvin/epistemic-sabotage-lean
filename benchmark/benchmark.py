@@ -170,12 +170,12 @@ def main():
                 print(f'Skipping {i}')
 
         print("Bench Marking done.")
-    # The order of plot_titles should be same as of os.listdir(../input-examples/). Maintain this carefully.
-    plot_titles= [(r"$K \blacksquare \lozenge^n \lozenge \top \rightarrow \blacksquare K \lozenge^n \lozenge \top$", "K [D]<>^n <>T -> [D]K<>^n<>T"),
-                  (r"\lozenge\blacklozenge^{\frac{n}{3}}\lozenge^{\frac{2n}{3}} K t", "<><D>^(n/3)<>^(2n/3)K t"),
-                (r"$K\blacklozenge\lozenge^n \lozenge\top \land \blacksquare\neg K\lozenge^n \lozenge\top$", "K<D><>^n<>T & [D]~K <>^n<>T"),
-                (r'\lozenge\blacklozenge^{n-1}\lozenge^{m-1} K t', "<><D>^(n-1)<>^(m-1)K t")
-                  ]
+
+    plot_titles= {"bench-ex-1":(r"$K \blacksquare \lozenge^n \lozenge \top \rightarrow \blacksquare K \lozenge^n \lozenge \top$", "K [D]<>^n <>T -> [D]K<>^n<>T"),
+                  "line-trans-cl":(r"$\lozenge\blacklozenge^{\frac{n}{3}}\lozenge^{\frac{2n}{3}} K t$", "<><D>^(n/3)<>^(2n/3)K t"),
+                "bench-ex-2":(r"$K\blacklozenge\lozenge^n \lozenge\top \land \blacksquare\neg K\lozenge^n \lozenge\top$", "K<D><>^n<>T & [D]~K <>^n<>T"),
+                "grid":(r'$\lozenge\blacklozenge^{2}\lozenge^{n-1} K t$', "<><D>^(2)<>^(n-1)K t")
+                }
                 # (r"$\blacklozenge(K \lozenge \blacklozenge^n \square \bot \rightarrow \lozenge K \blacklozenge^n \square \bot)$","<D>(K<>(<D>)^n[]F -> <>K(<D>)^n[]F)"),
                 # (r"$\blacklozenge\blacklozenge\lozenge^n K \blacklozenge\square\bot$", "<D><D>(<>)^n K<D>[]F")
                 # ]
@@ -183,9 +183,14 @@ def main():
     ans = input("Do you want to start the plotting?(y/n)")
     ans = ans.lower()
     if ans =='y':
-        json_datas = list(map(lambda x : full_path(f'{json_output_path}{x}'),os.listdir(json_output_path)))
+        lst_json_output_path = os.listdir(json_output_path)
+        json_datas = list(map(lambda x : full_path(f'{json_output_path}{x}'), lst_json_output_path))
         for i in range(len(json_datas)):
-            make_plot(json_datas[i], plot_titles[i], True)
+            ans = input(f"Do you want to plot {json_datas[i]}?(Y/n)"); ans = ans.lower()
+            if ans == 'y':
+                make_plot(json_datas[i], plot_titles[lst_json_output_path[i]], True)
+            else:
+                print(f"Skipping plot for {i}")
     else:
         print("Skipping ploting.")
 

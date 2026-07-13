@@ -74,7 +74,7 @@ class Line_Trans_Cl:
 
   def make_gaph_json(self):
     file_content = create_nodes_and_links(self.make_graph_dict)
-    file_content = file_content + '0' +"\n" + "\nQUERY\n" + "<><D>"*((self.num_nodes)//3)+"<>"*(((self.num_nodes)*2)//3)+ "K t"
+    file_content = file_content + '0' +"\n" + "\nQUERY\n" + "<><D>"*((self.num_nodes)//5)+"<>"*(((self.num_nodes)*4)//5)+ "K t"
     with open(self.file_name, 'w') as f:
       f.write(file_content)
 
@@ -110,7 +110,7 @@ def line_trans_cl_init():
 
   print("The line graphs can be found in:\n ../input-example/line-trans-cl")
   for i in range(S, N):
-    file_name = f"../input-examples/line-trans-cl/line-trans-cl-{i-4}.txt"
+    file_name = f"../input-examples/line-trans-cl/ex-{i-4}.txt"
     ltrcl = Line_Trans_Cl(i, file_name)
     ltrcl.make_gaph_json()
 
@@ -120,10 +120,10 @@ def grid_init():
 
   print("The grid graphs can be found in:\n ../input-example/grid")
 
-  N = 12
+  N = 42
   for i in range(2, N+1):
-    file_path = f"../input-examples/grid/grid-{3*i}.txt"
-    grd  = Grid(i,3, file_path)
+    file_path = f"../input-examples/grid/ex-{3*i}.txt"
+    grd  = Grid(3,i, file_path)
     grd.make_grid_json()
 
 
