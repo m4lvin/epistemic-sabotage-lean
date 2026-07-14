@@ -74,7 +74,7 @@ class Line_Trans_Cl:
 
   def make_gaph_json(self):
     file_content = create_nodes_and_links(self.make_graph_dict)
-    file_content = file_content + '0' +"\n" + "\nQUERY\n" + "<><D>"*((self.num_nodes)//5)+"<>"*(((self.num_nodes)*4)//5)+ "K t"
+    file_content = file_content + '0' +"\n" + "\nQUERY\n" + "<><D><><D>"+"<>"*(self.num_nodes -3)+ "K t"
     with open(self.file_name, 'w') as f:
       f.write(file_content)
 
@@ -110,7 +110,7 @@ def line_trans_cl_init():
 
   print("The line graphs can be found in:\n ../input-example/line-trans-cl")
   for i in range(S, N):
-    file_name = f"../input-examples/line-trans-cl/ex-{i-4}.txt"
+    file_name = f"../input-examples/line-trans-cl/ex-{i}.txt"
     ltrcl = Line_Trans_Cl(i, file_name)
     ltrcl.make_gaph_json()
 

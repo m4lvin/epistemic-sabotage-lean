@@ -172,7 +172,7 @@ def main():
         print("Bench Marking done.")
 
     plot_titles= {"bench-ex-1":(r"$K \blacksquare \lozenge^n \lozenge \top \rightarrow \blacksquare K \lozenge^n \lozenge \top$", "K [D]<>^n <>T -> [D]K<>^n<>T"),
-                  "line-trans-cl":(r"$\lozenge\blacklozenge^{\frac{n}{3}}\lozenge^{\frac{2n}{3}} K t$", "<><D>^(n/3)<>^(2n/3)K t"),
+                  "line-trans-cl":(r"$\lozenge\blacklozenge\lozenge\blacklozenge\lozenge^{n-3}K t$", "<><D<><D><>^(n-3)K t"),
                 "bench-ex-2":(r"$K\blacklozenge\lozenge^n \lozenge\top \land \blacksquare\neg K\lozenge^n \lozenge\top$", "K<D><>^n<>T & [D]~K <>^n<>T"),
                 "grid":(r'$\lozenge\blacklozenge^{2}\lozenge^{n-1} K t$', "<><D>^(2)<>^(n-1)K t")
                 }
