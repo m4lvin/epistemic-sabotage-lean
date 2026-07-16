@@ -174,7 +174,7 @@ def main():
     plot_titles= {"bench-ex-1":(r"$K \blacksquare \lozenge^n \lozenge \top \rightarrow \blacksquare K \lozenge^n \lozenge \top$", "K [D]<>^n <>T -> [D]K<>^n<>T"),
                   "line-trans-cl":(r"$\lozenge\blacklozenge\lozenge\blacklozenge\lozenge^{n-3}K t$", "<><D<><D><>^(n-3)K t"),
                 "bench-ex-2":(r"$K\blacklozenge\lozenge^n \lozenge\top \land \blacksquare\neg K\lozenge^n \lozenge\top$", "K<D><>^n<>T & [D]~K <>^n<>T"),
-                "grid":(r'$\lozenge\blacklozenge^{2}\lozenge^{n-1} K t$', "<><D>^(2)<>^(n-1)K t")
+                "grid":(r'$(\lozenge\blacklozenge)^{2}\lozenge^{n-1} K t$', "<><D>^(2)<>^(n-1)K t")
                 }
                 # (r"$\blacklozenge(K \lozenge \blacklozenge^n \square \bot \rightarrow \lozenge K \blacklozenge^n \square \bot)$","<D>(K<>(<D>)^n[]F -> <>K(<D>)^n[]F)"),
                 # (r"$\blacklozenge\blacklozenge\lozenge^n K \blacklozenge\square\bot$", "<D><D>(<>)^n K<D>[]F")
