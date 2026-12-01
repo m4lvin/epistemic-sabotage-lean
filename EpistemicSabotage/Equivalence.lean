@@ -1,8 +1,14 @@
-import Mathlib.Tactic.Convert
-import Mathlib.Tactic.DepRewrite
+module
 
-import EpistemicSabotage.HistoryBased
-import EpistemicSabotage.GraphBased
+public import Lean.LibrarySuggestions.Default
+
+public import Mathlib.Tactic.Convert
+public import Mathlib.Tactic.DepRewrite
+
+public import EpistemicSabotage.HistoryBased
+public import EpistemicSabotage.GraphBased
+
+@[expose] public section
 
 -- The set of atomic propositions.
 variable {P : Type}

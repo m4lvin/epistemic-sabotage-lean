@@ -1,4 +1,8 @@
-import EpistemicSabotage.HistoryBased
+module
+
+public import EpistemicSabotage.HistoryBased
+
+@[expose] public section
 
 theorem no_forgetting_del {P} {φ : @Form P} :
     Form.historyValid (𝕂 ▪ φ ⇒ ▪ 𝕂 φ) := by

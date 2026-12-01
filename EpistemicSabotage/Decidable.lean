@@ -1,3 +1,6 @@
+module
+
+@[expose] public section
 
 theorem exists_in_all_iff_exists {α} {all : List α} (all_spec : ∀ x, x ∈ all) {P : α → Prop} :
     (∃ x ∈ all, P x) ↔ (∃ x, P x) := by

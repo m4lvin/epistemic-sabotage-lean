@@ -1,5 +1,9 @@
-import Mathlib.Data.Finset.Basic
-import Mathlib.Data.Finset.Sort
+module
+
+public import Mathlib.Data.Finset.Basic
+public import Mathlib.Data.Finset.Sort
+
+@[expose] public section
 
 /-! # Epistemic Sabotage Modal Logic -/
 
