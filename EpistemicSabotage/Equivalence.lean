@@ -21,11 +21,11 @@ variable {P : Type}
 def HState.to_GState {M : @PreModel P} (H : HState M) : GState M :=
   ⟨ now H
   , have := M.N_decEq
-    (equiv_all H.2).image (fun τ => (now ⟨H.1,τ.1,τ.2⟩).1)
-  , by simp only [Finset.mem_image]; refine ⟨H.2, by simp [← equiv_all_spec], by simp⟩ ⟩
+    (equiv_all H.σ).image (fun τ => (now ⟨H.S₀,τ.val,τ.property⟩).1)
+  , by simp only [Finset.mem_image]; refine ⟨H.σ, by simp [← equiv_all_spec], by simp⟩ ⟩
 
 theorem reach_same_loc {M : @PreModel P} {S : State M} inc {σ h} :
-    (GState.afterV ⟨S, {S.1}, inc⟩ ⟨σ, h⟩).1.2 = (now ⟨S,σ,h⟩).2 := by
+    (GState.afterV ⟨S, {S.1}, inc⟩ ⟨σ, h⟩).S.2 = (now ⟨S,σ,h⟩).2 := by
   induction σ
   · simp
   case cons a rest IH =>
@@ -51,7 +51,7 @@ theorem equiv_then_afterV_same_loc {S : State M} {inc} {σ τ : S.ValidHist} :
 /-- Resulting κ afterV a `Action.move` step. An instance of `GState.apply_move_κ`. -/
 theorem afterV_move_rels {M} {S : @State P M} {σ' : History} {x y : M.N} inc
     (hσ : History.isExecutable S (.move x y :: σ'))
-    : let S' : State M := (GState.afterV ⟨S, {S.1}, inc⟩ ⟨.move x y :: σ', hσ⟩).1
+    : let S' : State M := (GState.afterV ⟨S, {S.1}, inc⟩ ⟨.move x y :: σ', hσ⟩).S
       have := M.N_decEq
       (GState.afterV ⟨S, {S.1}, inc⟩ ⟨.move x y :: σ', hσ⟩).κ
     = (GState.afterV ⟨S, {S.1}, inc⟩ ⟨σ', History.pre hσ⟩).κ.filter
@@ -74,8 +74,7 @@ theorem see_eq_HState_see {M : @PreModel P} (S : State M) (σ : @History M.N)
     see (now ⟨S, σ, h⟩) = HState.see ⟨S, σ, h⟩ := by
   unfold see HState.see HState.loc
   simp only [Function.comp_apply, List.mem_cons, List.not_mem_nil, or_false]
-  rcases (now ⟨S, σ, h⟩) with ⟨E, s⟩
-  ext ⟨a, b⟩; simp [List.mem_cons]
+  ext ⟨a, b⟩; simp
 
 theorem now_cons_fst_move {M : @PreModel P} {S : State M} {x y : M.N}
     {σ : @History M.N} {h : History.isExecutable S (.move x y :: σ) = true} :
@@ -127,7 +126,12 @@ theorem equiv_then_same_rels {M : @PreModel P} {S : State M} {inc} {σ τ : S.Va
       case del.del =>
       · rcases equ with ⟨equ', same_see⟩
         specialize IH equ'
-        grind +suggestions
+        rw [afterV_del_rels inc hσ, afterV_del_rels inc hτ, IH]
+        ext R
+        simp only [Finset.mem_filter, and_congr_right_iff]
+        intro R_in
+        rw [equiv_then_afterV_same_loc equ']
+        simp only [afterV_S_eq_now, see_eq_HState_see, same_see]
 
 /-- Lemma "k_modifier".
 For every reachable graph state witnessed by (S₀,σ) and
@@ -135,7 +139,7 @@ for any relation in the κ set the agent then considers possible,
 there is an equivalent history leading to the same relation. -/
 theorem epistemic_witness {M : @PreModel P} {G : GState M} S₀ (σ : S₀.ValidHist) :
     GState.afterV ⟨S₀, {S₀.1}, by simp⟩ σ = G →
-      ∀ r ∈ G.κ, ∃ (τ : S₀.ValidHist), (now ⟨S₀, τ.1, τ.2⟩).1 = r ∧ equiv σ τ := by
+      ∀ r ∈ G.κ, ∃ (τ : S₀.ValidHist), (now ⟨S₀, τ.val, τ.property⟩).1 = r ∧ equiv σ τ := by
   rcases σ with ⟨σ, h⟩
   induction σ generalizing G
   case nil => intro def_G R R_in; simp_all; grind
@@ -150,7 +154,7 @@ theorem epistemic_witness {M : @PreModel P} {G : GState M} S₀ (σ : S₀.Valid
       specialize IH (History.pre h) rfl R R_in_rest
       rcases IH with ⟨τ₀, h_now_eq, h_equiv⟩
       -- Need to show the move is executable from (now τ₀)
-      have h_loc : (now ⟨S₀, τ₀.1, τ₀.2⟩).2 = (now ⟨S₀, rest, History.pre h⟩).2 :=
+      have h_loc : (now ⟨S₀, τ₀.val, τ₀.property⟩).2 = (now ⟨S₀, rest, History.pre h⟩).2 :=
         equiv_then_same_loc (equiv_symm h_equiv)
       have h_x_eq : x = (now ⟨S₀, rest, History.pre h⟩).2 := by
         -- Since the move action is executable, we have x = (now rest).2.
@@ -160,7 +164,7 @@ theorem epistemic_witness {M : @PreModel P} {G : GState M} S₀ (σ : S₀.Valid
         have h_move_exec : S₁ = (S₀.after rest).bind (fun S₂ => S₂.apply (Action.move x y)) :=
           hS₁.symm
         rcases h : S₀.after rest with _ | ⟨val⟩ <;> simp_all [ State.apply ]
-        cases val; simp_all [now]; aesop
+        cases val; simp_all [now_eq_get]
       have h_xy_in_R : (x, y) ∈ R := by
         have h_xy_in_now : (x, y) ∈ (now ⟨S₀, .move x y :: rest, h⟩).1 := by
           have after_eq : (S₀.after (Action.move x y :: rest))
@@ -176,35 +180,30 @@ theorem epistemic_witness {M : @PreModel P} {G : GState M} S₀ (σ : S₀.Valid
           unfold see; aesop
         have : (x, y) ∈ see (R, (⟨S₀, {S₀.1}, by simp⟩⌈⟨.move x y :: rest, h⟩⌉).S.2) := by grind
         unfold see at this; simp_all
-      have h_exec : History.isExecutable S₀ (.move x y :: τ₀.1) := by
+      have h_exec : History.isExecutable S₀ (.move x y :: τ₀.val) := by
         rw [History.isExectuable_cons] at h
-        have h_apply : (S₀.after τ₀.val).get τ₀.2 = now ⟨S₀, τ₀.1, τ₀.2⟩ := Eq.symm now_eq_get
-        generalize_proofs at *
-        have h_apply : (S₀.after τ₀.val).get τ₀.2 = ⟨R, (now ⟨S₀, rest, h.1⟩).2⟩ :=
+        have h_apply : (S₀.after τ₀.val).get τ₀.property = now ⟨S₀, τ₀.val, τ₀.property⟩ :=
+          Eq.symm now_eq_get
+        have h_apply : (S₀.after τ₀.val).get τ₀.property = ⟨R, (now ⟨S₀, rest, h.1⟩).2⟩ :=
           h_apply.trans (Prod.ext h_now_eq h_loc)
         rw [History.isExectuable_cons]
         grind [State.apply]
-      refine ⟨⟨.move x y :: τ₀.1, h_exec⟩, ?_, ?_⟩
+      refine ⟨⟨.move x y :: τ₀.val, h_exec⟩, ?_, ?_⟩
       · rw [now_cons_fst_move]; exact h_now_eq
       · simp only [equiv, Subtype.coe_eta, true_and, h_equiv]
         rw [afterV_S_eq_now, now_cons_snd_move, see_eq_HState_see] at h_see
-        rw [h_see]
-        simp only [HState.see, List.mem_cons, List.not_mem_nil, or_false]
-        rw [now_cons_fst_move]
-        simp only [HState.loc, Function.comp_apply, List.mem_cons, List.not_mem_nil, or_false,
-          h_now_eq]
-        rw [now_cons_snd_move]
-        unfold see
-        aesop
+        rw [h_see, ← see_eq_HState_see]
+        congr 1
+        exact Prod.ext (by rw [now_cons_fst_move, h_now_eq]) now_cons_snd_move.symm
     case del x y =>
       rw [afterV_del_rels] at R_in
       simp only [Finset.mem_filter, Finset.mem_biUnion, Finset.mem_image, Prod.exists] at R_in
       obtain ⟨⟨R₀, R₀_in, x', y', hR⟩, h_see⟩ := R_in
       obtain ⟨hxy'_mem, hR_eq⟩ := hR
       obtain ⟨τ₀, h_now_eq, h_equiv⟩ := IH (History.pre h) rfl R₀ R₀_in
-      have h_exec : History.isExecutable S₀ (.del x' y' :: τ₀.1) = true := by
+      have h_exec : History.isExecutable S₀ (.del x' y' :: τ₀.val) = true := by
         simp_all only [History.isExecutable]
-        have h_exec : (S₀.after τ₀.val).isSome = true := τ₀.2
+        have h_exec : (S₀.after τ₀.val).isSome = true := τ₀.property
         have h_exec : (S₀.after (Action.del x' y' :: τ₀.val))
                     = (S₀.after τ₀.val) >>= fun S => S.apply (Action.del x' y') := by
           simp [State.after]
@@ -212,19 +211,16 @@ theorem epistemic_witness {M : @PreModel P} {G : GState M} S₀ (σ : S₀.Valid
         -- Since (x', y') is in R₀, which is the first component of S, del should be executable.
         have h_del_exec : (x', y') ∈ S.1 := by rcases τ₀ with ⟨τ₀,h_τ₀⟩; grind
         cases S; simp_all [State.apply]
-      refine ⟨⟨.del x' y' :: τ₀.1, h_exec⟩, ?_, ?_⟩
+      refine ⟨⟨.del x' y' :: τ₀.val, h_exec⟩, ?_, ?_⟩
       · rw [now_cons_fst_del, h_now_eq, hR_eq]
       · simp only [equiv]
         refine ⟨h_equiv, ?_⟩
         convert h_see using 1
         · apply Eq.symm; convert see_eq_HState_see _ _ _ using 1; rw [afterV_S_eq_now]
-        · simp only [HState.see, List.mem_cons, List.not_mem_nil, or_false, see]
-          simp only [HState.loc, Function.comp_apply, now_cons_snd_del, List.mem_cons,
-            List.not_mem_nil, or_false, now_cons_fst_del]
-          rw [ now_cons_snd_del, h_now_eq ]
-          congr! 2
-          simp only [List.mem_cons, List.not_mem_nil, or_false, afterV_S_eq_now]
-          rw [equiv_then_same_loc h_equiv]
+        · rw [← see_eq_HState_see, afterV_S_eq_now]
+          congr 1
+          exact Prod.ext (by rw [now_cons_fst_del, h_now_eq, hR_eq])
+            (by rw [now_cons_snd_del]; exact equiv_then_same_loc (equiv_symm h_equiv))
 
 /-- Lemma "hist_iff_reach_graph" -/
 theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ {S.1}} {φ} :
@@ -248,7 +244,7 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ {
       have isEx : History.isExecutable S (.move x y :: σ) = true := by
         rw [History.isExectuable_cons, @Option.isSome_iff_exists]
         have := @GState.apply_some_then_State_apply_some P M (.move x y) _ _ def_G'
-        simp_all only [Option.bind_eq_bind, true_and]
+        simp_all only [Option.bind_eq_bind]
         grind [@Option.bind_eq_some_iff]
       specialize @IH (.move x y :: σ) isEx
       refine ⟨x, y, isEx, ?_⟩
@@ -267,7 +263,7 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ {
     · rintro ⟨x, y, G', def_G', G'_φ⟩
       have isEx : History.isExecutable S (.del x y :: σ) = true := by
         rw [History.isExectuable_cons, @Option.isSome_iff_exists]
-        simp_all only [Option.bind_eq_bind, true_and]
+        simp_all only [Option.bind_eq_bind]
         have := @GState.apply_some_then_State_apply_some P M (.del x y) _ _ def_G'
         grind [@Option.bind_eq_some_iff]
       specialize @IH (.del x y :: σ) isEx
@@ -286,16 +282,16 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ {
     -- Given equivalent History, show it from Graph:
     · intro τ σ_equ_τ
       have by_lemma := @equiv_then_same_rels _ _ _ inc _ _ σ_equ_τ
-      specialize @IH τ.1 τ.2 (by simp)
+      specialize @IH τ.val τ.property (by simp)
       rw [← IH]
       unfold GState.eval at hyp
-      specialize hyp ⟨(GState.afterV ⟨S, {S.1}, inc⟩ ⟨τ.1, τ.2⟩).S.1, ?_⟩ (by simp)
+      specialize hyp ⟨(GState.afterV ⟨S, {S.1}, inc⟩ ⟨τ.val, τ.property⟩).S.1, ?_⟩ (by simp)
       · rw [by_lemma]; exact (GState.afterV ⟨S, {S.1}, inc⟩ τ).inc
       convert hyp using 2
       · -- same S (by choice and because σ and τ reach same location)
-        rw [equiv_then_afterV_same_loc σ_equ_τ]; rfl
+        rw [equiv_then_afterV_same_loc σ_equ_τ]
       · -- same κ
-        rw [by_lemma]; rfl
+        rw [by_lemma]
     -- Given some Graph, show it from History:
     · unfold GState.eval
       intro R R_in -- Take any relation considered possible
@@ -314,7 +310,6 @@ theorem agreement {M : @PreModel P} {S} {σ : @History M.N} {h} {inc : S.1 ∈ {
       · rw [equiv_then_afterV_same_loc σ_equ_τ]
         rcases τ with ⟨τ,h'⟩
         rw [@afterV_S_eq_now]
-        rfl
       · apply @equiv_then_same_rels P M S inc ⟨σ,h⟩ τ σ_equ_τ
 
 /-- The two semantics have the same validities on reachable graphs. -/

@@ -36,7 +36,7 @@ theorem now_nil : now ⟨S, [], h⟩ = S := by simp [now, State.after]
 
 theorem now_cons :
     now ⟨S, a ::rest, h⟩ = ((now ⟨S, rest, History.pre h⟩).apply a).get h' := by
-  grind [State.after, now]
+  grind [State.after]
 
 /-- The still remaining edges. -/
 def HState.links {M : @PreModel P} : @HState P M → Relation M.N := Prod.fst ∘ now
@@ -85,8 +85,11 @@ theorem equiv_symm {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHist} :
   rcases τ with ⟨τ, τ_isExec⟩
   cases σ <;> cases τ <;> try simp [equiv]
   case cons.cons m1 σ m2 τ =>
-  cases m1 <;> cases m2 <;> try simp only [equiv, and_imp, imp_self]
+  cases m1 <;> cases m2
+  case move.del => simp only [equiv, imp_self]
+  case del.move => simp only [equiv, imp_self]
   all_goals
+    simp only [equiv, and_imp]
     intro equ_before
     have IH := equiv_symm equ_before
     simp_all
@@ -116,8 +119,7 @@ theorem equiv_Equivalence {M : @PreModel P} {S₀ : State M} : Equivalence (@equ
 @[simp]
 theorem equiv_nil : equiv ⟨[], h⟩ τ ↔ τ = ⟨[],h⟩ := by
   rcases τ with ⟨τ, ht⟩
-  unfold equiv
-  grind
+  cases τ <;> grind [equiv]
 
 -- NOTE / IDEA: refactor `HState` and `now` to avoid unpacking σ into ⟨σ,h⟩ ?
 
@@ -130,7 +132,7 @@ theorem now_eq_after {S : State M} {σ : @History M.N} {h : History.isExecutable
 
 theorem now_eq_get {S : State M} {σ : @History M.N} {h : History.isExecutable S σ = true} :
     (now ⟨S, σ, h⟩) = (S.after σ).get h := by
-  grind [now]
+  grind
 
 theorem State.apply_move_snd {S : State M} {x y : M.N} {S' : State M}
     (h : S.apply (.move x y) = some S') : S'.2 = y := by
@@ -148,13 +150,13 @@ theorem now_cons_snd_move {S : State M} {x y : M.N} {σ : @History M.N}
   convert State.apply_move_snd _
   · exact now ⟨ S, σ, History.pre h ⟩
   · exact x;
-  rw [ now_eq_get, now_eq_get ]
-  simp +decide [ State.after ]
+  · rw [ @now_eq_get _ _ S σ _, @now_eq_get _ M S (Action.move x y :: σ) h ]
+    simp +decide [ State.after ]
 
 theorem now_cons_snd_del {S : State M} {x y : M.N} {σ : @History M.N}
     {h : History.isExecutable S (.del x y :: σ) = true} :
     (now ⟨S, .del x y :: σ, h⟩).2 = (now ⟨S, σ, History.pre h⟩).2 := by
-  rw [now_eq_get, now_eq_get]
+  rw [now_eq_get, @now_eq_get _ _ S σ (History.pre h)]
   convert State.apply_del_snd _
   · exact x
   · exact y
@@ -256,7 +258,7 @@ def equiv_all {M : @PreModel P} {S₀ : State M} : S₀.ValidHist → Finset S�
               else ∅
             else ∅)))
 termination_by
-  σ => σ.1.length
+  σ => σ.val.length
 decreasing_by
   · simp
   · simp
@@ -281,16 +283,7 @@ theorem equiv_all_spec {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHis
       have IH := @equiv_all_spec M S₀ ⟨σ, History.pre σ_isExec⟩ ⟨τ, History.pre τ_isExec⟩
       rw [IH]
       clear IH
-      constructor
-      · rintro ⟨τ_in, x_eq, y_eq, see_eq⟩; grind
-      · rintro ⟨σ', σ'_in, bla⟩
-        split at bla
-        · split at bla
-          · simp_all
-            cases bla
-            simp_all
-          · grind
-        · simp_all
+      grind
     case del.del x1 y1 x2 y2 =>
       simp only [equiv, equiv_all, Finset.mem_biUnion]
       have IH := @equiv_all_spec M S₀ ⟨σ, History.pre σ_isExec⟩ ⟨τ, History.pre τ_isExec⟩
@@ -301,17 +294,11 @@ theorem equiv_all_spec {M : @PreModel P} {S₀ : State M} {σ τ : S₀.ValidHis
         refine ⟨ ⟨τ, History.pre τ_isExec⟩, τ_in
                , x2, @Fintype.complete _ M.N_fin x2
                , y2, @Fintype.complete _ M.N_fin y2, ?_ ⟩
-        split <;> try simp_all
+        split <;> simp_all
       · rintro ⟨σ', σ'_in, x, x_in, y, y_in, bla⟩
-        split at bla
-        · split at bla
-          · simp_all
-            cases bla
-            simp_all
-          · grind
-        · simp_all
+        grind
 termination_by
-  σ.1.length
+  σ.val.length
 
 /-- This implements the model checker so we can evaluate examples. -/
 instance HState.eval_dec {P M H} φ : Decidable (@HState.eval P M H φ) := by

@@ -68,7 +68,7 @@ Notes:
 abbrev Relation N := Finset (N × N)
 
 /-- A state (for standard SML) for a model is a pair: current relation + current location. -/
-def State (M : @PreModel P) := Relation M.N × M.N
+abbrev State (M : @PreModel P) := Relation M.N × M.N
 
 /-- An action is either a move or a deletion. -/
 inductive Action {N : Type}
@@ -80,7 +80,7 @@ deriving DecidableEq
 
 /-- A history is a list of actions. NOTE: the head is the newest/last action.
 So σ = a₁ a₂ … aₙ in the paper is represented as [aₙ, …, a₂, a₁] here in Lean. -/
-def History {N} := List (@Action N)
+abbrev History {N} := List (@Action N)
 
 /-- Apply a single `Action` to a `State`. -/
 def State.apply {M : @PreModel P} : (Es : State M) → @Action M.N → Option (State M)
@@ -101,7 +101,7 @@ def State.after {M : @PreModel P} : State M → @History M.N → Option (State M
 theorem State.after_nil : State.after S [] = some S := by
   simp [State.after]
 
-def History.isExecutable {M : @PreModel P} (S : State M) (σ : @History M.N) : Bool :=
+abbrev History.isExecutable {M : @PreModel P} (S : State M) (σ : @History M.N) : Bool :=
   (S.after σ).isSome
 
 @[simp]
@@ -125,7 +125,7 @@ theorem History.pre {M} {S : @State P M} {a : @Action M.N} {σ : @History M.N}
 notation "⁻" o:arg => History.pre o
 
 /-- The type of all valid (i.e. exectuable from S) histories. -/
-def State.ValidHist {M} (S : @State P M) : Type := { σ : @History M.N // σ.isExecutable S }
+abbrev State.ValidHist {M} (S : @State P M) : Type := { σ : @History M.N // σ.isExecutable S }
 
 -- actually needed?
 instance {M : @PreModel P} : DecidableEq (@History M.N)

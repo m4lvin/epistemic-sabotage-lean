@@ -139,11 +139,11 @@ instance : OfNat sevenModel.N k := ⟨Fin.ofNat 7 k⟩
 
 #guard sS₀♯[.del 1 0] ⊧ ~ ◇ 𝕂 ◇ ◇ (⊤ : @Form Nat)
 
-set_option linter.style.nativeDecide false in
+set_option linter.style.native false in
 theorem invalid_know_move_then_move_know :
     ¬ ∀ φ : @Form Nat, Form.historyValid (𝕂 ◇ φ ⇒ ◇ 𝕂 φ) := by
   unfold Form.historyValid
-  push_neg
+  push Not
   use ◇ ◇ ⊤
   use sevenModel, ⟨sS₀, [.del 1 0], by decide⟩
   rw [HState.eval_imp]
