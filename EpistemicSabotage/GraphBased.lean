@@ -128,7 +128,7 @@ def GState.afterV {M : @PreModel P} : (G : GState M) → @State.ValidHist P M G.
 /-! ## Nicer Notation -/
 
 @[app_unexpander GState.mk]
-def unexpandGStateMk : Lean.PrettyPrinter.Unexpander
+meta def unexpandGStateMk : Lean.PrettyPrinter.Unexpander
   | `($_ $S $κ $inc) => `(⟨$S, $κ, $inc⟩)
   | _ => throw ()
 
@@ -136,7 +136,7 @@ def unexpandGStateMk : Lean.PrettyPrinter.Unexpander
 notation G "⌈" σ "⌉" => GState.afterV G σ
 
 @[app_unexpander GState.afterV]
-def unexpandGStateAfterV : Lean.PrettyPrinter.Unexpander
+meta def unexpandGStateAfterV : Lean.PrettyPrinter.Unexpander
   | `($_ $G $σ) => `($G⌈$σ⌉)
   | _ => throw ()
 
@@ -233,12 +233,12 @@ theorem GState.apply_del_κ {G : GState M} {x y : M.N} {G' : GState M}
 /-- Graph-based semantics -/
 def GState.eval {M : @PreModel P} (G : @GState P M) : @Form P → Prop
   | .top => True
-  | .atom p => M.V G.1.2 p
+  | .atom p => M.V G.S.2 p
   | .neg φ => ¬ eval G φ
   | .conj φ₁ φ₂ => eval G φ₁ ∧ eval G φ₂
   | .mov φ => ∃ x y G', (G.apply (.move x y) = .some G') ∧ eval G' φ
   | .del φ => ∃ x y G', (G.apply (.del  x y) = .some G') ∧ eval G' φ
-  | .K φ => ∀ E' ∈ G.κ.attach, eval ⟨⟨E'.1, G.S.2⟩, G.κ, E'.2⟩ φ
+  | .K φ => ∀ E' ∈ G.κ.attach, eval ⟨⟨E'.val, G.S.2⟩, G.κ, E'.property⟩ φ
 
 /-- Validity in the Graph-based Semantics -/
 def Form.graphValid (φ : @Form P) : Prop := ∀ M, ∀ G : @GState P M, GState.eval G φ
