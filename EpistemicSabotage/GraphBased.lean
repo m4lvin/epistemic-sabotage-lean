@@ -1,7 +1,11 @@
-import Mathlib.Data.Finset.Union
+module
 
-import EpistemicSabotage.Basic
-import EpistemicSabotage.Decidable
+public import Mathlib.Data.Finset.Union
+
+public import EpistemicSabotage.Basic
+public import EpistemicSabotage.Decidable
+
+@[expose] public section
 
 /-! # Graph-based Semantics for Epistemic Sabotage Modal Logic -/
 

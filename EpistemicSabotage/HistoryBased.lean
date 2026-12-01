@@ -1,8 +1,14 @@
-import Mathlib.Data.Finset.Union
-import Mathlib.Tactic.Convert
+module
 
-import EpistemicSabotage.Basic
-import EpistemicSabotage.Decidable
+public import Lean.LibrarySuggestions.Default
+
+public import Mathlib.Data.Finset.Union
+public import Mathlib.Tactic.Convert
+
+public import EpistemicSabotage.Basic
+public import EpistemicSabotage.Decidable
+
+@[expose] public section
 
 /-! # History-based Semantics for Epistemic Sabotage Modal Logic -/
 
