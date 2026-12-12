@@ -30,8 +30,52 @@ FALSE
 2.05 seconds
 ```
 ## Input Format
+Following is an example of input file for the model checker
+```
+NODES
+1
+2
+3
+4
+5:p
+6
 
-- TODO: change to only read in number of nodes, not names
-  (Currently renaming a node from 20 to 10020 slows things down a lot!)
+LINKS
+1->2
+2->3
+3->4
+3->6
+4->5
+5->3
+6->1
+6->4
 
-- TODO: explain input format here with example
+START
+1
+
+HISTORY
+move 1 2
+del 6 4
+move 2 3
+
+QUERY
+~K~(<><>([]F & 1))
+```
+There are four sections to the input file: NODES, LINKS, START, HISTORY and QUERY. All these are case sensitive. Under the 'NODE' section one can list the node names. '5:p: is thwe way to signify propostion p is true in node named '5'. 'LINKS' contains the list of edges. 'START' states the node from which the formula start executing. 'HISTORY' section is optional. If given one must specify the history by specifying one actions per line. Lastly 'QUERY' has the formula to be tested. 
+
+Syntax (recursive-descent, right-too-left for unary prefix operators):
+- `T`          → `Form.top`
+- `F`          → `⊥` (= `~ ⊤`)
+- `~ φ`        → `Form.neg φ`
+- `K φ`        → `Form.K φ`
+- `<> φ`       → `Form.mov φ`
+- `[] φ`       → `Form.movBox φ`
+- `<D> φ`      → `Form.del φ`
+- `[D] φ`      → `Form.delBox φ`
+- `( φ & ψ )`  → `Form.conj φ ψ`
+- `( φ | ψ )`  → disjunction (encoded via neg/conj)
+- `( φ -> ψ )` → implication (encoded via neg/conj)
+- alphanumeric token → `Form.atom token`
+
+Atoms are single-character tokens (letters or digits) that are not reserved.
+Reserved tokens: `T` (top), `F` (bottom), `K` (knowledge), `D` (used in `<D>`, `[D]`).
